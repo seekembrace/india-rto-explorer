@@ -141,6 +141,9 @@ export default function App() {
   const [stateOffices, setStateOffices] = useState<Record<string, RtoSummary>>({});
   const [selectedRtoDetail, setSelectedRtoDetail] = useState<RtoDetailPayload | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [notice, setNotice] = useState('');
+  const refreshRef = useRef<AbortController | null>(null);
+  const initialRequest = useRef(0);
   const detailAbortRef = useRef<AbortController | null>(null);
 
   const [darkMode, setDarkMode] = useState<boolean>(() => {
@@ -178,9 +181,11 @@ export default function App() {
   // Initial snapshot load (never blocked by proxy check!)
   const loadInitial = useCallback(async (forceBust = false) => {
     setRefreshing(true);
+    const request = ++initialRequest.current;
     setError(null);
     try {
       const ds = await loadSnapshotDataset(forceBust);
+      if (request !== initialRequest.current) return;
       setManifest(ds.manifest);
       setNational(ds.national);
       setStates(ds.states);
@@ -201,19 +206,22 @@ export default function App() {
       // Non-blocking proxy health check (does NOT claim data is live!)
       if (ds.status.proxyUrl) {
         checkProxyHealth(ds.status.proxyUrl).then((ok) => {
+          if (request !== initialRequest.current) return;
           setStatus((prev) => ({
             ...prev,
             proxyReachable: ok,
             message: ok
-              ? 'Live proxy connected. Refresh updates individual state/RTO counts without falsely marking national totals live.'
+              ? 'Live proxy connected. Refresh checks individual active counts separately.'
               : 'Live proxy unreachable. Showing latest verified stored dataset.',
           }));
         });
       }
     } catch (err) {
+      if (request !== initialRequest.current) return;
+      if (forceBust) { setNotice("Update failed. Previous dataset retained."); return; }
       setError(err instanceof Error ? err.message : 'Unable to load registration datasets');
     } finally {
-      setRefreshing(false);
+      if (request === initialRequest.current) setRefreshing(false);
     }
   }, []);
 
@@ -245,13 +253,14 @@ export default function App() {
       return;
     }
     let active = true;
+    setStateOffices({});
     loadStateOffices(selectedStateCode).then((offices) => {
       if (active) setStateOffices(offices);
     });
     return () => {
       active = false;
     };
-  }, [selectedStateCode]);
+  }, [selectedStateCode, manifest]);
 
   // Lazy-load individual RTO deep JSON (with abort on fast switching!)
   useEffect(() => {
@@ -338,86 +347,36 @@ export default function App() {
     [selectedStateCode, selectedRtoCode, metric, timeframe, pushRoute],
   );
 
-  // Honest manual refresh (NEVER marks national data Live from one state!)
+  // Live readings are independent observations. Never splice them into snapshot ratios.
+  useEffect(() => {
+    setNotice('');
+    return () => { refreshRef.current?.abort(); refreshRef.current = null; setRefreshing(false); };
+  }, [selectedStateCode,selectedRtoCode,status.proxyUrl]);
+
   const handleManualRefresh = useCallback(async () => {
-    if (!manifest || !national) return;
+    if (!manifest || refreshing) return;
+    setNotice('');
+    if (!status.proxyUrl || !selectedStateCode) return loadInitial(true);
+    const controller = new AbortController();
+    const {signal} = controller;
+    refreshRef.current = controller;
     setRefreshing(true);
-    setStatus((prev) => ({ ...prev, state: 'refreshing', label: 'Refreshing…' }));
-
+    const id = selectedRtoCode || selectedStateCode;
     try {
-      if (!status.proxyUrl) {
-        await loadInitial(true);
-        return;
-      }
-      const healthy = await checkProxyHealth(status.proxyUrl);
-      if (!healthy) {
-        setStatus((prev) => ({
-          ...prev,
-          state: 'failed',
-          label: 'Update failed',
-          proxyReachable: false,
-          message: 'Configured proxy unreachable. Previous verified dataset retained.',
-        }));
-        return;
-      }
-
-      if (selectedRtoCode) {
-        const entry = directory.find((r) => r.officeId === selectedRtoCode);
-        const stRec = selectedStateCode ? states[selectedStateCode] : undefined;
-        if (entry && stRec) {
-          const liveRto = await refreshSingleRtoLive(entry, status.proxyUrl, manifest.ytdYear, stRec.totalActive, stRec.officeCount);
-          if (liveRto) {
-            setSelectedRtoDetail((prev) => (prev ? { ...prev, ...liveRto, fuel: prev.fuel, vehicleClass: prev.vehicleClass, fuelByYear: prev.fuelByYear, classByYear: prev.classByYear } : liveRto));
-            setStatus((prev) => ({
-              ...prev,
-              state: 'partial',
-              label: 'Partially updated',
-              lastUpdated: liveRto.fetchedAt,
-              proxyReachable: true,
-              message: `${entry.officeId} total refreshed live; national & multi-year breakdowns remain from stored snapshot.`,
-            }));
-            return;
-          }
-        }
-      }
-
-      if (selectedStateCode && states[selectedStateCode]) {
-        const liveSt = await refreshSingleStateCount(states[selectedStateCode], status.proxyUrl, manifest.ytdYear);
-        if (liveSt) {
-          setStates((prev) => ({
-            ...prev,
-            [selectedStateCode]: { ...prev[selectedStateCode], totalActive: liveSt.totalActive, fetchedAt: liveSt.fetchedAt },
-          }));
-          setStatus((prev) => ({
-            ...prev,
-            state: 'partial',
-            label: 'Partially updated',
-            lastUpdated: liveSt.fetchedAt,
-            proxyReachable: true,
-            message: `${selectedStateCode} active total refreshed live; national total is not modified until all 36 states refresh.`,
-          }));
-          return;
-        }
-      }
-
-      setStatus((prev) => ({
-        ...prev,
-        state: 'snapshot',
-        label: 'Last updated on',
-        proxyReachable: true,
-        message: 'Proxy reachable. Select a state or RTO to refresh its count, or run sync_vahan.mjs for a full 36-state snapshot.',
-      }));
+      const state = states[selectedStateCode];
+      const row = directory.find(r=>r.officeId === selectedRtoCode);
+      if (!state || (selectedRtoCode && !row)) throw Error('Unknown location');
+      const result = row
+        ? await refreshSingleRtoLive(row,status.proxyUrl,manifest.ytdYear,state.totalActive,state.officeCount,signal)
+        : await refreshSingleStateCount(state,status.proxyUrl,manifest.ytdYear,signal);
+      if (!result) throw Error('Refresh failed');
+      if (!signal.aborted) setNotice(id+' · '+result.totalActive.toLocaleString('en-IN')+' active vehicles checked '+formatDateTimeIST(result.fetchedAt)+'. Charts and comparisons use the stored snapshot.');
     } catch {
-      setStatus((prev) => ({
-        ...prev,
-        state: 'failed',
-        label: 'Update failed',
-        message: 'Previous valid dataset retained.',
-      }));
+      if (!signal.aborted) setNotice(id+' update failed. Previous snapshot retained.');
     } finally {
-      setRefreshing(false);
+      if (refreshRef.current === controller) { refreshRef.current = null; setRefreshing(false); }
     }
-  }, [manifest, national, status.proxyUrl, selectedRtoCode, selectedStateCode, directory, states, loadInitial]);
+  }, [manifest, refreshing, status.proxyUrl, selectedRtoCode, selectedStateCode, directory, states, loadInitial]);
 
   const handleSaveProxy = useCallback(
     (url: string) => {
@@ -515,6 +474,8 @@ export default function App() {
           </button>
         </div>
       </header>
+      {notice && <div role="status" style={{padding:8,fontSize:13,textAlign:'center'}}>{notice}</div>}
+      {!!manifest?.staleStates?.length && <div role="status" style={{padding:6}}>Previous data retained for {manifest.staleStates.join(', ')}</div>}
 
       {error ? (
         <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
@@ -553,7 +514,7 @@ export default function App() {
             selectedRtoCode={selectedRtoCode}
             invalidUrlCode={invalidUrlCode}
             stateOffices={stateOffices}
-            selectedRtoDetail={selectedRtoDetail}
+            selectedRtoDetail={selectedRtoDetail?.officeId === selectedRtoCode ? selectedRtoDetail : null}
             loadingDetail={loadingDetail}
             timeframe={timeframe}
             activeTab={activeTab}

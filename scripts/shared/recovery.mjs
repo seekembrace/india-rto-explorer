@@ -9,7 +9,7 @@ export function count(raw) {
   return raw;
 }
 
-export function client(origin, checkpoint, request = fetch, wait = sleep) {
+export function client(origin, checkpoint, request = fetch, wait = sleep, clock = Date.now) {
   let limit = Math.max(1, Math.min(6, Number.parseInt(process.env.VAHAN_CONCURRENCY,10) || 3));
   let pausedUntil = 0, active = 0;
   const queue = [];
@@ -22,7 +22,7 @@ export function client(origin, checkpoint, request = fetch, wait = sleep) {
     await new Promise(resolve => {queue.push(resolve); drain();});
     try {
       for (let attempt=0; ; attempt++) {
-        while(Date.now() < pausedUntil) await wait(pausedUntil-Date.now());
+        while(clock() < pausedUntil) await wait(Math.ceil(pausedUntil-clock()));
         let retry = true;
         try {
           const response = await request(origin+url, {signal:AbortSignal.timeout(20000), headers:{Accept:'application/json'}});
@@ -31,8 +31,8 @@ export function client(origin, checkpoint, request = fetch, wait = sleep) {
             if (response.status === 429 || response.status === 503) {
               limit = Math.max(1, Math.floor(limit/2));
               const h = response.headers.get('Retry-After');
-              const delay = h && /^\d+$/.test(h) ? +h*1000 : (Date.parse(h || '')-Date.now() || 0);
-              pausedUntil = Math.max(pausedUntil,Date.now()+Math.max(delay,2000*2**attempt)+Math.random()*500);
+              const delay = h && /^\d+$/.test(h) ? +h*1000 : (Date.parse(h || '')-clock() || 0);
+              pausedUntil = Math.max(pausedUntil,clock()+Math.max(delay,2000*2**attempt)+Math.random()*500);
             }
             throw Error('HTTP '+response.status);
           }

@@ -38,6 +38,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run test
       - run: npm run test:data
+      - run: node --check scripts/sync_vahan.mjs && node scripts/test-recovery.mjs
       - run: npm run build
         env:
           VITE_PROXY_URL: ${{ vars.VITE_PROXY_URL || '' }}

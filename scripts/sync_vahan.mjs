@@ -194,6 +194,7 @@ async function fetchCountAndSeries(apiCode, rtoCode) {
         .sort((a, b) => a.year - b.year)
     : [];
 
+  if (!rtoCode && !series.some(s=>s.year===CURRENT_YEAR)) throw Error('Current reporting year missing');
   const ytdCount = series.find((s) => s.year === CURRENT_YEAR)?.count ?? 0;
   const prevYearCount = series.find((s) => s.year === PREV_YEAR)?.count ?? 0;
   const fiveYearCount = series
@@ -222,7 +223,7 @@ async function fetchFullBreakdowns(apiCode, rtoCode) {
       ]);
       for (const chart of [fuelRaw,classRaw]) {
         if (!Array.isArray(chart?.data) || chart.data.length !== chart.labels?.length) throw Error('Malformed distribution');
-        chart.data.forEach(count);
+        chart.data.forEach(value=>{if(!Number.isFinite(Number(value)) || value==null || String(value).trim()==='' || Number(value)<0) throw Error('Invalid distribution value');});
       }
       fuelByYear[job.key] = bucketFuel(fuelRaw);
       classByYear[job.key] = bucketClass(classRaw);
@@ -597,6 +598,7 @@ async function main() {
 
   await publish(OUT_DIR,tmpDir,dir=>execFileSync(process.execPath,
     [path.join(__dirname,'validate_data.mjs'),dir,previous],{stdio:'inherit'}));
+  await fs.rm(checkpoint,{recursive:true,force:true});
   console.log('\n=== V2.0 SYNC COMPLETE ===');
   console.log(`National Active: ${national.totalActive.toLocaleString('en-IN')}`);
   console.log(`National YTD: ${national.ytdCount.toLocaleString('en-IN')}`);

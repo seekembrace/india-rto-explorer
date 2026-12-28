@@ -12,6 +12,8 @@ import type {
 const PROXY_STORAGE_KEY = 'rto_explorer_proxy_url';
 const ENV_PROXY = (import.meta.env.VITE_PROXY_URL || '').trim().replace(/\/+$/, '');
 
+let dataRoot = './data';
+let generation = 0;
 const stateOfficesCache = new Map<string, Record<string, RtoSummary>>();
 const rtoDetailCache = new Map<string, RtoDetailPayload>();
 
@@ -66,41 +68,27 @@ async function fetchWithTimeout(url: string, timeoutMs = 9000, signal?: AbortSig
  */
 export async function loadSnapshotDataset(forceBust = false): Promise<LoadedDataset> {
   const bust = forceBust ? `?v=${Date.now()}` : '';
-  const [mRes, nRes, sRes, rRes, cRes] = await Promise.all([
-    fetch(`./data/manifest.json${bust}`),
-    fetch(`./data/national.json${bust}`),
-    fetch(`./data/states.json${bust}`),
-    fetch(`./data/rtos.json${bust}`),
-    fetch(`./data/coverage.json${bust}`),
-  ]);
-
-  if (!mRes.ok || !nRes.ok || !sRes.ok || !rRes.ok) {
-    throw new Error('Could not load Vahan Atlas datasets.');
-  }
-
-  const manifest: ManifestPayload = await mRes.json();
+  const token = ++generation;
+  const response = await fetch('./data/manifest.json'+bust,{cache:'no-store'});
+  if (!response.ok) throw Error('Manifest unavailable');
+  const manifest: ManifestPayload & {dataset?:string} = await response.json();
+  if (manifest.dataset && !/^versions\/[0-9a-f-]{36}$/.test(manifest.dataset)) throw Error('Invalid snapshot path');
+  const root = manifest.dataset ? './data/'+manifest.dataset : './data';
+  const [nRes,sRes,rRes,cRes] = await Promise.all(['national','states','rtos','coverage'].map(
+    key=>fetch(root+'/'+key+'.json'+bust,{cache:manifest.dataset?'default':'no-cache'})
+  ));
+  if (![nRes,sRes,rRes,cRes].every(r=>r.ok)) throw Error('Incomplete snapshot');
   const national: NationalPayload = await nRes.json();
   const statesPayload: { states: Record<string, StateRecord> } = await sRes.json();
   const rtosPayload: { rtos: RtoDirectoryEntry[] } = await rRes.json();
-  const coverage: CoveragePayload = cRes.ok
-    ? await cRes.json()
-    : {
-        generatedAt: manifest.version,
-        summary: {
-          totalStates: manifest.counts.states,
-          totalDirectoryEntries: rtosPayload.rtos.length,
-          verifiedWithStats: manifest.counts.rtosWithStats,
-          withFullBreakdowns: manifest.counts.rtosWithFullBreakdowns,
-          zeroActive: 0,
-          nonRegistering: 0,
-          stateFallbackRejected: 0,
-          unavailable: 0,
-        },
-        byState: {},
-        resolvedCodeMappings: [],
-        unresolvedCodes: [],
-      };
-
+  const coverage: CoveragePayload = await cRes.json();
+  if (token !== generation) throw new DOMException('Superseded','AbortError');
+  if (national.fetchedAt !== manifest.version || coverage.generatedAt !== manifest.version ||
+      Object.keys(statesPayload.states).length !== manifest.counts.states ||
+      rtosPayload.rtos.length !== manifest.counts.offices) throw Error('Inconsistent snapshot');
+  dataRoot = root;
+  stateOfficesCache.clear();
+  rtoDetailCache.clear();
   const proxyUrl = getSavedProxyUrl();
 
   const status: DataStatus = {
@@ -128,10 +116,10 @@ export async function loadSnapshotDataset(forceBust = false): Promise<LoadedData
 }
 
 /** Checks proxy reachability WITHOUT modifying or falsely relabelling dataset freshness */
-export async function checkProxyHealth(proxyUrl: string): Promise<boolean> {
+export async function checkProxyHealth(proxyUrl: string, signal?: AbortSignal): Promise<boolean> {
   if (!proxyUrl) return false;
   try {
-    const res = await fetchWithTimeout(`${proxyUrl}/health`, 5000);
+    const res = await fetchWithTimeout(`${proxyUrl}/health`, 5000, signal);
     if (!res.ok) return false;
     const json = await res.json();
     return json?.ok === true;
@@ -142,14 +130,15 @@ export async function checkProxyHealth(proxyUrl: string): Promise<boolean> {
 
 /** Lazy-loads per-state office summary JSON (all verified counts + annual series in that state) */
 export async function loadStateOffices(stateCode: string): Promise<Record<string, RtoSummary>> {
-  const cached = stateOfficesCache.get(stateCode);
+  const key = dataRoot + stateCode;
+  const cached = stateOfficesCache.get(key);
   if (cached) return cached;
   try {
-    const res = await fetch(`./data/states/${stateCode}.json`);
+    const res = await fetch(`${dataRoot}/states/${stateCode}.json`);
     if (!res.ok) return {};
     const json = await res.json();
     const offices = (json?.offices || {}) as Record<string, RtoSummary>;
-    stateOfficesCache.set(stateCode, offices);
+    stateOfficesCache.set(key, offices);
     return offices;
   } catch {
     return {};
@@ -162,14 +151,16 @@ export async function loadRtoDetail(
   hasDetailFile: boolean,
   signal?: AbortSignal,
 ): Promise<RtoDetailPayload | null> {
-  const cached = rtoDetailCache.get(officeId);
+  const key = dataRoot + officeId;
+  const cached = rtoDetailCache.get(key);
   if (cached) return cached;
   if (!hasDetailFile) return null;
   try {
-    const res = await fetch(`./data/rtos/${officeId}.json`, { signal });
+    const res = await fetch(`${dataRoot}/rtos/${officeId}.json`, { signal });
     if (!res.ok) return null;
     const payload: RtoDetailPayload = await res.json();
-    rtoDetailCache.set(officeId, payload);
+    if (payload.officeId !== officeId || signal?.aborted) return null;
+    rtoDetailCache.set(key, payload);
     return payload;
   } catch {
     return null;
