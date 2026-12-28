@@ -30,6 +30,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Check Karnataka data availability from hosted runner
+        run: |
+          curl -fsSL --max-time 25 'https://analytics.parivahan.gov.in/analytics/json_rtos?stateCode=KA' | jq 'if type=="array" then length else error("Unexpected response") end'
       - run: npm ci
       - run: npm run lint
       - name: Check typography
