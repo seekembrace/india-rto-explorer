@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-sans: 'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   /* Cartographic Daylight Palette */
   --bg: #f4f5f2;
@@ -792,30 +792,47 @@ body {
 }
 
 @media (max-width: 960px) {
-  .workspace {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(340px, 50vh) 1fr;
-    overflow-y: auto;
-  }
-
-  .map-stage {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .inspector {
-    overflow-y: visible;
-    padding: 14px 16px 32px;
-  }
-
-  .hide-sm {
-    display: none;
+  .app-shell {
+    height: auto;
+    min-height: 100dvh;
   }
 
   .topbar {
     flex-wrap: wrap;
     gap: 8px;
-    padding: 8px 12px;
+    padding: 10px 12px;
+    position: sticky;
+    top: 0;
+  }
+
+  .brand-mark {
+    order: 1;
+    gap: 6px;
+  }
+
+  .topbar-right {
+    display: contents;
+  }
+
+  .status-chip {
+    order: 4;
+    flex-basis: 100%;
+    justify-content: center;
+    font-size: 11px;
+    padding: 5px 10px;
+    white-space: normal;
+    text-align: center;
+    gap: 5px;
+  }
+
+  .icon-btn {
+    order: 2;
+    height: 36px;
+    min-width: 36px;
+  }
+
+  .topbar-right > .icon-btn:first-of-type {
+    margin-left: auto;
   }
 
   .search-wrap {
@@ -824,13 +841,121 @@ body {
     flex-basis: 100%;
   }
 
+  .search-input {
+    height: 40px;
+    font-size: 14px;
+  }
+
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .map-stage {
+    height: clamp(320px, 46dvh, 420px);
+    flex-shrink: 0;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .map-overlay-top {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+  }
+
+  .breadcrumb-pill {
+    align-self: flex-start;
+    max-width: 100%;
+    font-size: 11.5px;
+    padding: 5px 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .metric-tabs {
+    width: 100%;
+    justify-content: space-between;
+    overflow-x: auto;
+  }
+
+  .metric-tab {
+    flex: 1;
+    text-align: center;
+    padding: 6px 8px;
+    font-size: 11.5px;
+  }
+
+  .map-overlay-bottom {
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
+    justify-content: flex-end;
+  }
+
   .ut-strip {
     display: none;
   }
 
   .legend-card {
-    min-width: 150px;
+    min-width: 140px;
     padding: 6px 9px;
+    font-size: 10.5px;
+  }
+
+  .map-tooltip {
+    display: none;
+  }
+
+  .inspector {
+    overflow-y: visible;
+    padding: 16px 14px 36px;
+    gap: 16px;
+  }
+
+  .hide-sm {
+    display: none;
+  }
+
+  .kpi-row {
+    gap: 6px;
+  }
+
+  .kpi-cell {
+    padding: 9px 9px;
+  }
+
+  .kpi-val {
+    font-size: 16px;
+  }
+
+  .kpi-sub {
+    font-size: 10.5px;
+  }
+
+  .service-link {
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 440px) {
+  .link-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hsrp-code {
+    font-size: 15px;
+    padding: 4px 8px;
+  }
+
+  .seg-btn {
+    padding: 4px 6px;
+    font-size: 10.5px;
   }
 }
 

@@ -154,7 +154,7 @@ export function SearchBar({ rtos, onSelectState, onSelectRto }: SearchBarProps) 
         type="text"
         className="search-input"
         value={query}
-        placeholder="Search RTO (KA 41), area, state, or pincode (560110)…"
+        placeholder="Search RTO, area, state, or pincode…"
         autoComplete="off"
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 160)}

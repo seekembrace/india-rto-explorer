@@ -379,7 +379,7 @@ async function main() {
 
   const fetchedCount = Object.keys(stateSummaries).length;
   if (fetchedCount < 25) {
-    throw new Error(`Only ${fetchedCount}/36 states succeeded — aborting without overwriting snapshot.`);
+    throw new Error(`Only ${fetchedCount}/36 states succeeded: aborting without overwriting snapshot.`);
   }
 
   // Fetch featured RTO full stats

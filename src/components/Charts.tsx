@@ -177,7 +177,7 @@ export function YearlyTrendChart({ series, ytdYear }: { series: YearPoint[]; ytd
                 y={height - 4}
                 textAnchor="middle"
                 fontSize={9}
-                fontFamily="JetBrains Mono, monospace"
+                fontFamily="Lato, sans-serif"
                 fill={isHot || isYtd ? 'var(--text)' : 'var(--text-muted)'}
                 fontWeight={isHot || isYtd ? 700 : 500}
               >

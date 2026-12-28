@@ -146,7 +146,7 @@ export async function loadInitialData(forceRefresh = false): Promise<{
       directory,
       status: {
         mode: 'snapshot',
-        label: 'Cached Snapshot',
+        label: 'Last updated on',
         lastUpdated: snapshot.fetchedAt,
         proxyUrl: '',
         message: 'Connect a Cloudflare Worker proxy in Settings for live browser refreshes.',
@@ -180,7 +180,7 @@ export async function loadInitialData(forceRefresh = false): Promise<{
       directory,
       status: {
         mode: 'live',
-        label: 'Live · Parivahan',
+        label: 'Live · Updated',
         lastUpdated: fetchedAt,
         proxyUrl,
       },
@@ -191,10 +191,10 @@ export async function loadInitialData(forceRefresh = false): Promise<{
       directory,
       status: {
         mode: 'snapshot',
-        label: 'Cached Snapshot (Fallback)',
+        label: 'Last updated on',
         lastUpdated: snapshot.fetchedAt,
         proxyUrl,
-        message: `Live proxy unreachable (${err instanceof Error ? err.message : 'network error'}). Showing latest verified snapshot.`,
+        message: `Live proxy unreachable (${err instanceof Error ? err.message : 'network error'}). Showing latest verified data.`,
       },
     };
   }

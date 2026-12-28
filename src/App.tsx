@@ -175,7 +175,7 @@ export default function App() {
           {status.lastUpdated && (
             <div
               className={`status-chip ${status.mode === 'live' ? 'live' : 'snapshot'}`}
-              title={status.message || `Last updated: ${formatDateTimeIST(status.lastUpdated)}`}
+              title={status.message || `Last updated on ${formatDateTimeIST(status.lastUpdated)}`}
             >
               <span
                 style={{
@@ -183,11 +183,12 @@ export default function App() {
                   height: 6,
                   borderRadius: '50%',
                   background: status.mode === 'live' ? 'var(--ev)' : 'var(--cng)',
+                  flexShrink: 0,
                 }}
               />
               <span>{status.label}</span>
-              <span className="hide-sm mono" style={{ opacity: 0.85, fontWeight: 500 }}>
-                · {formatDateTimeIST(status.lastUpdated)}
+              <span className="mono status-date" style={{ opacity: 0.9, fontWeight: 700 }}>
+                {formatDateTimeIST(status.lastUpdated)}
               </span>
             </div>
           )}

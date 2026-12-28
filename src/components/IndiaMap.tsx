@@ -146,9 +146,10 @@ export function IndiaMap({
   }, [topo, selectedFeature]);
 
   const { projection, pathGen } = useMemo(() => {
-    const padX = selectedFeature ? 64 : 36;
-    const padTop = selectedFeature ? 78 : 66;
-    const padBot = selectedFeature ? 68 : 74;
+    const isCompact = size.width < 520;
+    const padX = isCompact ? 18 : selectedFeature ? 64 : 36;
+    const padTop = isCompact ? (selectedFeature ? 54 : 90) : selectedFeature ? 78 : 66;
+    const padBot = isCompact ? (selectedFeature ? 20 : 58) : selectedFeature ? 68 : 74;
     const proj = geoMercator();
     if (topo) {
       const target = (selectedFeature || topo.statesFC) as Feature | FeatureCollection;
@@ -216,7 +217,7 @@ export function IndiaMap({
               <ZoomIn size={13} style={{ color: 'var(--accent)' }} />
               <span>India · 36 States &amp; UTs</span>
               <span style={{ color: 'var(--text-muted)', fontWeight: 500 }} className="hide-sm">
-                — Click any state to zoom
+                · Click any state to zoom
               </span>
             </span>
           )}
@@ -353,7 +354,7 @@ export function IndiaMap({
                         y={13.5}
                         fontSize={10}
                         fontWeight={700}
-                        fontFamily="JetBrains Mono, monospace"
+                        fontFamily="Lato, sans-serif"
                         fill={isSelected ? (darkMode ? '#082f2c' : '#ffffff') : darkMode ? '#eaf0f2' : '#102026'}
                       >
                         {labelText}
@@ -383,7 +384,7 @@ export function IndiaMap({
                     y={3}
                     fontSize={9.5}
                     fontWeight={700}
-                    fontFamily="JetBrains Mono, monospace"
+                    fontFamily="Lato, sans-serif"
                     fill={isHigh ? (darkMode ? '#042422' : '#f8fafc') : darkMode ? '#dbe7ec' : '#102026'}
                     opacity={0.86}
                   >
@@ -430,7 +431,7 @@ export function IndiaMap({
         ) : (
           <div className="ut-strip" style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
             {stateRtoPins.length > 0
-              ? `${stateRtoPins.length} mapped RTO pin${stateRtoPins.length === 1 ? '' : 's'} — click a pin or choose any office from the list`
+              ? `${stateRtoPins.length} mapped RTO pin${stateRtoPins.length === 1 ? '' : 's'}. Click a pin or choose any office from the list.`
               : 'Select any RTO office from the directory panel to view Google Maps location'}
           </div>
         )}
