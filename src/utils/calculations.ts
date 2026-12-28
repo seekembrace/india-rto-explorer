@@ -89,9 +89,15 @@ export function getCountForTimeframe(
     prevYearCount: number;
     fiveYearCount: number;
     series?: YearPoint[];
+    ytdYear?: number;
   },
   tf: Timeframe,
 ): number | null {
+  if (scope.ytdYear && scope.series) {
+    const latest = scope.ytdYear;
+    if (tf === 'ytd' || tf === 'prev') return scope.series.find(p=>p.year === latest-(tf==='prev'?1:0))?.count ?? null;
+    if (tf === 'fiveYear' && !scope.series.some(p=>p.year>=latest-4 && p.year<=latest)) return null;
+  }
   if (tf === 'ytd') return scope.ytdCount;
   if (tf === 'prev') return scope.prevYearCount;
   if (tf === 'fiveYear') return scope.fiveYearCount;

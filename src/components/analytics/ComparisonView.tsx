@@ -10,19 +10,19 @@ import {
   getTwoWheelerShare,
 } from '../../utils/calculations';
 import { formatCompactIN, formatExactIN } from '../../utils/format';
-import { loadRtoDetail } from '../../services/dataClient';
+import { loadRtoDetail, loadStateOffices } from '../../services/dataClient';
 import { parseRtoInput } from '../../utils/rtoCodes';
 
 interface CompareTarget {
   code: string;
   label: string;
-  totalActive: number;
+  totalActive: number | null;
   periodCount: number | null;
   evShare: number | null;
   twoWShare: number | null;
-  ytdCount: number;
-  prevYearCount: number;
-  fiveYearCount: number;
+  ytdCount: number | null;
+  prevYearCount: number | null;
+  fiveYearCount: number | null;
 }
 
 interface ComparisonViewProps {
@@ -60,7 +60,11 @@ export function ComparisonView({
       needed.map(async (code) => {
         const entry = directory.find((r) => r.officeId === code);
         if (!entry) return null;
-        const det = await loadRtoDetail(code, entry.hasDetailFile);
+        let det = await loadRtoDetail(code, entry.hasDetailFile);
+        if (!det && entry.dataStatus === 'verified') {
+          const summary = (await loadStateOffices(entry.stateCode))[code];
+          if (summary) det = {...summary,hasFullBreakdown:false};
+        }
         return det ? ([code, det] as const) : null;
       }),
     ).then((pairs) => {
@@ -108,33 +112,22 @@ export function ComparisonView({
           periodCount: getCountForTimeframe(det, timeframe),
           evShare: getEvShare(fuel),
           twoWShare: getTwoWheelerShare(cls),
-          ytdCount: det.ytdCount,
-          prevYearCount: det.prevYearCount,
-          fiveYearCount: det.fiveYearCount,
+          ytdCount: getCountForTimeframe(det,"ytd"),
+          prevYearCount: getCountForTimeframe(det,"prev"),
+          fiveYearCount: getCountForTimeframe(det,"fiveYear"),
         };
       }
       if (entry) {
         return {
           code: entry.officeId,
           label: entry.totalActive !== null ? entry.name : `${entry.name} (${entry.dataStatus.replace(/_/g, ' ')})`,
-          totalActive: entry.totalActive ?? 0,
-          periodCount:
-            entry.totalActive === null
-              ? null
-              : timeframe === 'active'
-                ? entry.totalActive
-                : timeframe === 'ytd'
-                  ? entry.ytdCount
-                  : timeframe === 'prev'
-                    ? entry.prevYearCount
-                    : timeframe === 'fiveYear'
-                      ? entry.fiveYearCount
-                      : null,
+          totalActive: entry.totalActive,
+          periodCount: timeframe === 'active' ? entry.totalActive : null,
           evShare: null,
           twoWShare: null,
-          ytdCount: entry.ytdCount ?? 0,
-          prevYearCount: entry.prevYearCount ?? 0,
-          fiveYearCount: entry.fiveYearCount ?? 0,
+          ytdCount: null,
+          prevYearCount: null,
+          fiveYearCount: null,
         };
       }
       return null;
@@ -164,7 +157,7 @@ export function ComparisonView({
   };
 
   const periodLabel = getTimeframeLabel(timeframe, ytdYear, prevYear, fiveYearRange);
-  const maxActive = Math.max(...targets.map((t) => t.totalActive), 1);
+  const maxActive = Math.max(...targets.map((t) => t.totalActive ?? 0), 1);
 
   const handleCsv = () => {
     downloadCsv(
@@ -173,10 +166,10 @@ export function ComparisonView({
       targets.map((t) => [
         t.code,
         t.label,
-        t.totalActive,
-        t.ytdCount,
-        t.prevYearCount,
-        t.fiveYearCount,
+        t.totalActive ?? 'Unavailable',
+        t.ytdCount ?? 'Unavailable',
+        t.prevYearCount ?? 'Unavailable',
+        t.fiveYearCount ?? 'Unavailable',
         t.evShare !== null ? `${t.evShare.toFixed(1)}%` : 'Unavailable',
         t.twoWShare !== null ? `${t.twoWShare.toFixed(1)}%` : 'Unavailable',
       ]),
@@ -243,10 +236,10 @@ export function ComparisonView({
               <div key={t.code}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, marginBottom: 2 }}>
                   <span><strong>{t.code}</strong> · {t.label}</span>
-                  <span className="tabular" style={{ fontWeight: 700 }}>{formatCompactIN(t.totalActive)}</span>
+                  <span className="tabular" style={{ fontWeight: 700 }}>{t.totalActive === null ? 'n/a' : formatCompactIN(t.totalActive)}</span>
                 </div>
                 <div style={{ height: 8, background: 'var(--bg-subtle)', borderRadius: 99, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${Math.max(2, (t.totalActive / maxActive) * 100)}%`, background: LINE_COLORS[idx % LINE_COLORS.length] }} />
+                  <div style={{ height: '100%', width: `${t.totalActive ? Math.max(2, (t.totalActive / maxActive) * 100) : 0}%`, background: LINE_COLORS[idx % LINE_COLORS.length] }} />
                 </div>
               </div>
             ))}
@@ -266,8 +259,8 @@ export function ComparisonView({
                 <tr>
                   <td>Total Active</td>
                   {targets.map((t) => (
-                    <td key={t.code} className="tabular" style={{ textAlign: 'right', fontWeight: 700 }} title={formatExactIN(t.totalActive)}>
-                      {formatCompactIN(t.totalActive)}
+                    <td key={t.code} className="tabular" style={{ textAlign: 'right', fontWeight: 700 }} title={t.totalActive === null ? 'Unavailable' : formatExactIN(t.totalActive)}>
+                      {t.totalActive === null ? 'n/a' : formatCompactIN(t.totalActive)}
                     </td>
                   ))}
                 </tr>

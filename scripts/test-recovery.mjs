@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
+import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {client,current,read,restore,publish,count} from './shared/recovery.mjs';
 import {verify} from './shared/integrity.mjs';
@@ -47,6 +48,39 @@ try {
   for(const name of ['states','rtos','national','manifest','coverage']) await write(name,await read(root,name));
   for(const name of ['states','rtos']) await fs.cp(path.join(root,name),path.join(temp,name),{recursive:true});
   await verify(temp,root);
+  // Run the actual sync in a disposable repository. Only Chandigarh responds.
+  const sandbox=path.join(temp,'sandbox');
+  await fs.mkdir(path.join(sandbox,'src/data'),{recursive:true});
+  await fs.cp('scripts',path.join(sandbox,'scripts'),{recursive:true});
+  await fs.copyFile('src/data/curatedRtos.ts',path.join(sandbox,'src/data/curatedRtos.ts'));
+  const output=path.join(sandbox,'public/data');
+  await fs.mkdir(output,{recursive:true});
+  for(const name of ['states','rtos','national.json','states.json','rtos.json','coverage.json','manifest.json'])
+    await fs.cp(path.join(temp,name),path.join(output,name),{recursive:true});
+  await fs.writeFile(path.join(sandbox,'stub.mjs'),`
+    import fs from 'node:fs';
+    const state=JSON.parse(fs.readFileSync('public/data/states.json')).states.CH;
+    const RealDate=Date;
+    globalThis.Date=class extends RealDate { constructor(...args){super(...(args.length?args:[state.ytdYear+'-12-28T12:00:00Z']));} };
+    globalThis.fetch=async url=>{
+      const q=new URL(url).searchParams;
+      if(q.get('stateCode')!=='CH') return new Response(null,{status:404});
+      if(url.includes('json_rtos')) return Response.json([{rtoCode:1,rtoName:'CHANDIGARH UT (RLA AND STA) - CH1'}]);
+      if(url.includes('dashboardcount')) return Response.json({totalTransactions:state.totalActive});
+      if(url.includes('durationWise')) return Response.json(state.series.map(p=>({year:p.year,registeredVehicleCount:p.count})));
+      const n=q.get('timePeriod')==='2'?state.totalActive:state.series.find(p=>p.year===Number(q.get('toYear'))).count;
+      return Response.json({labels:['OTHER'],data:[n]});
+    };
+  `);
+  execFileSync(process.execPath,['--import','./stub.mjs','scripts/sync_vahan.mjs'],{
+    cwd:sandbox,env:{...process.env,GITHUB_STEP_SUMMARY:''},timeout:45000,stdio:'pipe'
+  });
+  const updated=await current(output);
+  assert.notEqual(updated,output);
+  assert.equal((await read(updated,'manifest')).staleStates.length,35);
+  assert.deepEqual((await read(updated,'states/KA')).offices,ka.offices);
+  assert.deepEqual(await read(updated,'rtos/KA-41'),ka.details['KA-41']);
+  await verify(updated,root);
   const id='rtos/KA-41';
   const good=await read(root,id);
   for(const mutate of [

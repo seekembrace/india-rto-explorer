@@ -1,4 +1,4 @@
-# Vahan Atlas | India Vehicle Registrations & RTO Explorer (V2.0)
+# Vahan Atlas | India Vehicle Registrations & RTO Explorer (V2.0.1)
 
 An independent, map-first web application hosted on **GitHub Pages** that visualises Indian vehicle registration statistics from MoRTH's **Parivahan Analytics** (`analytics.parivahan.gov.in`) alongside RTO office details via keyless Google Maps embeds.
 
@@ -15,9 +15,9 @@ An independent, map-first web application hosted on **GitHub Pages** that visual
   - `national.json`, `states.json`, `rtos.json`, `coverage.json`
   - `states/<ST>.json` (lazy per-state office summaries)
   - `rtos/<OFFICE_ID>.json` (lazy individual office breakdowns)
-- **Honest Live-Data Architecture:** Proxy connectivity is separated from data freshness. One-state refreshes never mark all-India aggregates as live; 5 explicit states are supported (`Live`, `Last updated on`, `Partially updated`, `Refreshing`, `Update failed`).
+- **Data freshness**. Manual checks show separate active counts. Charts, rankings and comparison tables share one stored snapshot.
 - **Timeframe Consistency:** Switching between `YTD`, `Previous Year`, `5Y (2022 to 2026 YTD)`, `Active Fleet`, or any individual year updates counts, EV share, 2W share, fuel/class distributions, and rankings consistently. Unavailable periods show `"Data unavailable for this period."` rather than substituting another year or displaying `0%`.
-- **Upgraded Universal Search & Navigation:** Exact-match priority (`KA1` returns `KA-01` first), local full-plate prefix extraction (`KA41AB1234` discards vehicle suffix immediately), historical city aliases (`Bangalore` / `Bengaluru`, `OR-02` / `OD-02`, `TG-09` / `TS-09`, `GA-01` / `GA-07`), `BH series` explainer, typo tolerance, recent searches, and real `pushState` browser Back/Forward history (`#KA-41`, `#KA?metric=evShare`, `#compare=KA-41,KA-05`).
+- **Upgraded Universal Search & Navigation:** Exact-match priority (`KA1` returns `KA-01` first), local full-plate prefix extraction (`KA41AB1234` discards vehicle suffix immediately), historical city aliases (`Bangalore` / `Bengaluru`, `OR-02` / `OD-02`, `TG-09` / `TS-09`), `BH series` explainer, typo tolerance, recent searches, and real `pushState` browser Back/Forward history (`#KA-41`, `#KA?metric=evShare`, `#compare=KA-41,KA-05`).
 - **36-State Dynamic Cultural Themes & Vernacular Typography:** Every state/UT applies a researched heritage color palette across backgrounds, maps, and charts alongside its standalone *italic* native-script name and the verified **Karnataka State Flag** (*Haladi-Kempu* 3:2 bicolor).
 - **Analytics, Rankings & Comparison:** Sortable all-36-state rankings with region filter and CSV export, side-by-side comparison of 2 to 5 states/RTOs, and bar/line annual trend charts with data table & CSV download.
 
@@ -25,11 +25,9 @@ An independent, map-first web application hosted on **GitHub Pages** that visual
 
 | Alias | Resolved VAHAN Office | Note |
 |---|---|---|
-| `GA-01` | `GA-07` | Panaji private prefix vs VAHAN admin office ID |
-| `WB-02` | `WB-01` | PVD Kolkata Beltala private car prefix vs admin ID |
-| `WB-06` | `WB-05` | Kasba ARTO private car prefix vs admin ID |
 | `OR-*` | `OD-*` | Upstream Parivahan code for Odisha |
 | `TG-*` | `TS-*` | Upstream Parivahan code for Telangana |
+| GA-01, WB-02, WB-06, HP-01 | Unresolved | Administrative association requires documentary evidence |
 | `AP-39` | Unresolved | Statewide Andhra Pradesh registration prefix; not mapped to a single office |
 
 ## Development & Verification
@@ -39,6 +37,7 @@ npm install
 npm run dev
 npm run typecheck   # TypeScript verification
 npm run test        # Vitest unit tests
+node scripts/test-recovery.mjs
 npm run test:data   # Mandatory reconciliation & coverage validator
 npm run build       # Production build (dist/)
 ```
@@ -49,3 +48,11 @@ To refresh datasets directly from MoRTH Parivahan Analytics (best on a residenti
 node scripts/sync_vahan.mjs
 npm run test:data
 ```
+
+## Snapshot operations
+
+Follow the optional dataset path in public/data/manifest.json relative to public/data. When omitted, the original files at the root are active. Each new sync stages a separate version, validates it and switches the manifest by rename. Roll back by reverting the snapshot commit. The original dataset is retained for compatibility. Files in previous versions are historical and never merged into a fresh version.
+
+The weekly workflow calls Pages with the validated commit, checks the deployed revision and compares the live manifest byte for byte. Failed retrievals retain complete states with their original timestamps. A reporting year mismatch or loss of all fresh states blocks publication. See the Actions summary for each attempt.
+
+VAHAN_CONCURRENCY limits simultaneous upstream requests (default 3, maximum 6). Same-day retries in the same workspace reuse completed requests in .vahan-cache until success. For a malformed response clear the affected checkpoint before retrying. A new hosted runner starts fresh. Counts are snapshot observations. The validator reports small active fleet discrepancies (one vehicle per state at most, five nationally) and rejects office-level differences.

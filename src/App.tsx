@@ -504,7 +504,7 @@ export default function App() {
             onSelectState={handleSelectState}
             onSelectRto={(officeId) => handleSelectRto(officeId)}
           />
-          <InspectorPanel
+          <InspectorPanel key={manifest.version}
             manifest={manifest}
             national={national}
             states={states}

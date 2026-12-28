@@ -140,3 +140,9 @@ describe('Timeframe consistency & null safety', () => {
     expect(getCountForTimeframe(scope, 'year:2020')).toBeNull();
   });
 });
+
+it('distinguishes a missing year from an observed zero', () => {
+  const scope={ytdYear:2027,totalActive:50,ytdCount:0,prevYearCount:0,fiveYearCount:0,series:[{year:2026,count:0}]};
+  expect(getCountForTimeframe(scope,'ytd')).toBeNull();
+  expect(getCountForTimeframe(scope,'prev')).toBe(0);
+});
