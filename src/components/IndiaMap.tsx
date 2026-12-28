@@ -6,7 +6,9 @@ import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import { ArrowLeft, ZoomIn } from 'lucide-react';
 import type { MapMetric, StateSnapshot } from '../types';
 import { STATE_BY_TOPO_NAME, SMALL_UTS, STATE_BY_CODE } from '../data/statesMeta';
+import { STATE_THEMES } from '../data/stateThemes';
 import { CURATED_RTOS } from '../data/curatedRtos';
+import { StateFlagBadge } from './StateFlagBadge';
 import { formatCompactIN, getEvShare, getStateMetricValue, getTwoWheelerShare } from '../utils/format';
 
 interface StateProps {
@@ -264,10 +266,12 @@ export function IndiaMap({
                   d={d}
                   className={`state-path ${isSelected ? 'selected' : ''}`}
                   style={{
-                    fill: selectedStateCode && !isSelected
-                      ? darkMode ? '#142027' : '#e4eae8'
+                    fill: selectedStateCode
+                      ? isSelected
+                        ? 'var(--state-fill-selected)'
+                        : darkMode ? '#141a1e' : '#e6ebe9'
                       : getColor(code),
-                    opacity: selectedStateCode && !isSelected ? 0.38 : 1,
+                    opacity: selectedStateCode && !isSelected ? 0.34 : 1,
                   }}
                   onMouseMove={(e) => {
                     if (!code) return;
@@ -325,15 +329,15 @@ export function IndiaMap({
                   {(isSelected || isHovered) && (
                     <circle
                       r={13}
-                      fill={darkMode ? 'rgba(45, 212, 191, 0.25)' : 'rgba(15, 118, 110, 0.22)'}
-                      stroke={darkMode ? '#2dd4bf' : '#0f766e'}
+                      fill="var(--accent-soft)"
+                      stroke="var(--accent)"
                       strokeWidth={1.6}
                     />
                   )}
                   <circle
                     className="pin-dot"
                     r={isSelected ? 6.5 : isHovered ? 6 : 4.6}
-                    fill={isSelected || isHovered ? (darkMode ? '#2dd4bf' : '#0f766e') : darkMode ? '#f8fafc' : '#102026'}
+                    fill={isSelected || isHovered ? 'var(--accent)' : darkMode ? '#f8fafc' : '#102026'}
                     stroke={darkMode ? '#0c1216' : '#ffffff'}
                     strokeWidth={1.7}
                   />
@@ -345,8 +349,8 @@ export function IndiaMap({
                         rx={5}
                         width={pillW}
                         height={20}
-                        fill={isSelected ? (darkMode ? '#2dd4bf' : '#0f766e') : darkMode ? '#131c22' : '#ffffff'}
-                        stroke={isSelected || isHovered ? (darkMode ? '#2dd4bf' : '#0f766e') : darkMode ? '#324653' : '#b6c4c0'}
+                        fill={isSelected ? 'var(--accent)' : 'var(--bg-elevated)'}
+                        stroke={isSelected || isHovered ? 'var(--accent)' : 'var(--border-strong)'}
                         strokeWidth={1}
                       />
                       <text
@@ -355,7 +359,7 @@ export function IndiaMap({
                         fontSize={10}
                         fontWeight={700}
                         fontFamily="Lato, sans-serif"
-                        fill={isSelected ? (darkMode ? '#082f2c' : '#ffffff') : darkMode ? '#eaf0f2' : '#102026'}
+                        fill={isSelected ? (darkMode ? '#0c1216' : '#ffffff') : 'var(--text)'}
                       >
                         {labelText}
                       </text>
@@ -408,6 +412,33 @@ export function IndiaMap({
           Loading India boundaries…
         </div>
       )}
+
+      {/* Standalone vernacular state name + verified flag badge on zoomed map */}
+      {selectedStateCode && STATE_THEMES[selectedStateCode] && (() => {
+        const stTheme = STATE_THEMES[selectedStateCode];
+        return (
+          <div className="map-vernacular-badge" aria-label={`${selectedStateMeta?.name || selectedStateCode} in ${stTheme.nativeLang}`}>
+            {stTheme.flag && <StateFlagBadge flag={stTheme.flag} width={30} />}
+            <div>
+              <div
+                style={{
+                  fontFamily: stTheme.scriptFont,
+                  fontStyle: 'italic',
+                  fontWeight: 700,
+                  fontSize: 20,
+                  lineHeight: 1.28,
+                  color: 'var(--accent-ink)',
+                }}
+              >
+                {stTheme.nativeName}
+              </div>
+              <div style={{ fontSize: 10.5, color: 'var(--text-muted)', fontWeight: 600 }}>
+                {stTheme.paletteName}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Bottom Overlay: Small UT Quick Select + Choropleth Legend */}
       <div className="map-overlay-bottom">

@@ -14,7 +14,9 @@ import {
 } from 'lucide-react';
 import type { RtoEntry, ScopeStats, SnapshotPayload, StateSnapshot, Timeframe } from '../types';
 import { OFFICIAL_SERVICES, STATE_BY_CODE } from '../data/statesMeta';
+import { STATE_THEMES } from '../data/stateThemes';
 import { CURATED_RTOS } from '../data/curatedRtos';
+import { StateFlagBadge } from './StateFlagBadge';
 import {
   formatCompactIN,
   formatExactIN,
@@ -121,6 +123,34 @@ export function InspectorPanel({
             {copied ? 'Copied' : `Share`}
           </button>
         </div>
+
+        {/* Standalone Vernacular State Name & Verified Flag */}
+        {STATE_THEMES[selectedStateCode] && (() => {
+          const stTheme = STATE_THEMES[selectedStateCode];
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+              <div className="vernacular-row">
+                {stTheme.flag && <StateFlagBadge flag={stTheme.flag} width={32} />}
+                <span
+                  className="vernacular-name"
+                  style={{ fontFamily: stTheme.scriptFont, fontSize: 22 }}
+                  lang={stTheme.nativeLang.toLowerCase()}
+                >
+                  {stTheme.nativeName}
+                </span>
+              </div>
+              <div className="palette-meta" title={stTheme.inspiration}>
+                <span className="palette-swatches" aria-hidden="true">
+                  <span style={{ background: stTheme.accent }} />
+                  <span style={{ background: stTheme.secondary }} />
+                  <span style={{ background: stTheme.tertiary }} />
+                </span>
+                <span>{stTheme.paletteName}</span>
+                <span style={{ color: 'var(--text-muted)' }}>· {stTheme.nativeLang}</span>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* HSRP License Plate Header */}
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
@@ -368,6 +398,34 @@ export function InspectorPanel({
             {copied ? 'Copied' : 'Share'}
           </button>
         </div>
+
+        {/* Standalone Vernacular State Name & Verified Flag */}
+        {STATE_THEMES[selectedStateCode] && (() => {
+          const stTheme = STATE_THEMES[selectedStateCode];
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div className="vernacular-row">
+                {stTheme.flag && <StateFlagBadge flag={stTheme.flag} width={38} />}
+                <span
+                  className="vernacular-name"
+                  style={{ fontFamily: stTheme.scriptFont, fontSize: 28 }}
+                  lang={stTheme.nativeLang.toLowerCase()}
+                >
+                  {stTheme.nativeName}
+                </span>
+              </div>
+              <div className="palette-meta" title={stTheme.inspiration}>
+                <span className="palette-swatches" aria-hidden="true">
+                  <span style={{ background: stTheme.accent }} />
+                  <span style={{ background: stTheme.secondary }} />
+                  <span style={{ background: stTheme.tertiary }} />
+                </span>
+                <span>{stTheme.paletteName}</span>
+                <span style={{ color: 'var(--text-muted)' }}>· {stTheme.nativeLang}</span>
+              </div>
+            </div>
+          );
+        })()}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div className="hsrp-plate">

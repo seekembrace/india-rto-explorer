@@ -5,10 +5,10 @@ import { formatCompactIN, formatExactIN, pct, sumBuckets } from '../utils/format
 export function FuelBreakdown({ data, label }: { data: FuelBuckets; label: string }) {
   const total = sumBuckets(data);
   const items = [
-    { key: 'petrol', label: 'Petrol / Ethanol', val: data.petrol, color: 'var(--petrol)' },
+    { key: 'petrol', label: 'Petrol / Ethanol', val: data.petrol, color: 'var(--series-1, var(--petrol))' },
     { key: 'diesel', label: 'Diesel', val: data.diesel, color: 'var(--diesel)' },
-    { key: 'electric', label: 'Electric (EV)', val: data.electric, color: 'var(--ev)' },
-    { key: 'cngLpg', label: 'CNG / LPG', val: data.cngLpg, color: 'var(--cng)' },
+    { key: 'electric', label: 'Electric (EV)', val: data.electric, color: 'var(--series-2, var(--ev))' },
+    { key: 'cngLpg', label: 'CNG / LPG', val: data.cngLpg, color: 'var(--series-3, var(--cng))' },
     { key: 'hybrid', label: 'Hybrid', val: data.hybrid, color: 'var(--hybrid)' },
     { key: 'other', label: 'Other', val: data.other, color: 'var(--other)' },
   ].filter((x) => x.val > 0);
@@ -49,9 +49,9 @@ export function FuelBreakdown({ data, label }: { data: FuelBuckets; label: strin
 export function ClassBreakdown({ data, label }: { data: ClassBuckets; label: string }) {
   const total = sumBuckets(data);
   const items = [
-    { key: 'twoWheeler', label: '2-Wheelers', val: data.twoWheeler, color: '#0f766e' },
-    { key: 'lmvCar', label: 'Cars / LMV', val: data.lmvCar, color: '#0284c7' },
-    { key: 'threeWheeler', label: '3W / E-Rickshaw', val: data.threeWheeler, color: '#d97706' },
+    { key: 'twoWheeler', label: '2-Wheelers', val: data.twoWheeler, color: 'var(--series-1, #0f766e)' },
+    { key: 'lmvCar', label: 'Cars / LMV', val: data.lmvCar, color: 'var(--series-2, #0284c7)' },
+    { key: 'threeWheeler', label: '3W / E-Rickshaw', val: data.threeWheeler, color: 'var(--series-3, #d97706)' },
     { key: 'commercialHeavy', label: 'Commercial / Heavy', val: data.commercialHeavy, color: '#475569' },
     { key: 'tractorAgri', label: 'Tractor / Agri', val: data.tractorAgri, color: '#65a30d' },
     { key: 'other', label: 'Other', val: data.other, color: '#94a3b8' },
@@ -163,13 +163,13 @@ export function YearlyTrendChart({ series, ytdYear }: { series: YearPoint[]; ytd
                 rx={3}
                 fill={
                   isHot
-                    ? 'var(--accent)'
+                    ? 'var(--accent-hover)'
                     : isYtd
-                      ? 'var(--ev)'
+                      ? 'var(--accent)'
                       : 'var(--border-strong)'
                 }
-                opacity={isHot ? 1 : isYtd ? 0.9 : 0.85}
-                stroke={isYtd ? 'var(--ev)' : 'none'}
+                opacity={isHot ? 1 : isYtd ? 0.94 : 0.85}
+                stroke={isYtd ? 'var(--accent)' : 'none'}
                 strokeDasharray={isYtd ? '2,2' : undefined}
               />
               <text

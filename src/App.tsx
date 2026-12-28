@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Moon, RefreshCw, Settings, Sun } from 'lucide-react';
 import type { DataStatus, MapMetric, RtoDirectoryPayload, ScopeStats, SnapshotPayload } from './types';
 import { ALIAS_TO_STATE_CODE, STATE_BY_CODE } from './data/statesMeta';
+import { buildThemeVars, STATE_THEMES } from './data/stateThemes';
 import { fetchLiveScope, loadInitialData, setSavedProxyUrl } from './data/dataClient';
 import { formatDateTimeIST } from './utils/format';
 import { IndiaMap } from './components/IndiaMap';
@@ -146,8 +147,14 @@ export default function App() {
     [loadData],
   );
 
+  const activeStateTheme = selectedStateCode ? STATE_THEMES[selectedStateCode] : undefined;
+  const themeStyle = useMemo(() => {
+    if (!activeStateTheme) return undefined;
+    return buildThemeVars(activeStateTheme, darkMode) as React.CSSProperties;
+  }, [activeStateTheme, darkMode]);
+
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-state={selectedStateCode || ''} style={themeStyle}>
       <header className="topbar">
         <button type="button" className="brand-mark" onClick={() => handleSelectState(null)} aria-label="Go to India overview">
           <span
