@@ -146,3 +146,11 @@ it('distinguishes a missing year from an observed zero', () => {
   expect(getCountForTimeframe(scope,'ytd')).toBeNull();
   expect(getCountForTimeframe(scope,'prev')).toBe(0);
 });
+
+it('explains registration series without assigning another office total',()=>{
+  for (const code of ['WB-02','WB-06','HP-01','GA-01']) {
+    const result=searchDirectory(code,SAMPLE_RTOS)[0];
+    expect(result?.group).toBe('info');
+    expect(result?.code).toBe(code);
+  }
+});

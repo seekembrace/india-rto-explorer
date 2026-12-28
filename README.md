@@ -56,3 +56,9 @@ Follow the optional dataset path in public/data/manifest.json relative to public
 The weekly workflow calls Pages with the validated commit, checks the deployed revision and compares the live manifest byte for byte. Failed retrievals retain complete states with their original timestamps. A reporting year mismatch or loss of all fresh states blocks publication. See the Actions summary for each attempt.
 
 VAHAN_CONCURRENCY limits simultaneous upstream requests (default 3, maximum 6). Same-day retries in the same workspace reuse completed requests in .vahan-cache until success. For a malformed response clear the affected checkpoint before retrying. A new hosted runner starts fresh. Counts are snapshot observations. The validator reports small active fleet discrepancies (one vehicle per state at most, five nationally) and rejects office-level differences.
+
+## Registration series evidence reviewed 28 December 2026
+
+- [West Bengal Transport Department](https://transport.wb.gov.in/governance-services/vehicle-registration/) groups WB-02 and WB-06 under PVD Kolkata, separately from the two-wheeler series. Its table does not establish that the WB-01 and WB-05 VAHAN counts represent these prefixes.
+- [Himachal Pradesh Motor Vehicles Rules, page 46](https://himachal.nic.in/ControlsAsync/ViewFTPFile?qs=KI3gZ53zz1yE7zQVTWhaOzP%2Beb3cLZ68p63GiWXU6hxPv4lhhQJE0Stvwql6uwkP3VAH53czogHOU17S%2F3Oew%2F2KaNIppPfG#page=58) identify HP-01 in connection with contract carriages. A unique Shimla office has not been established.
+- GA-01 remains unresolved pending an official link to a VAHAN reporting unit.

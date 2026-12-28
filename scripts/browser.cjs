@@ -20,7 +20,7 @@ const assert = require('node:assert/strict');
           const base='http://localhost:4176/';
           await page.goto(base+'#HP-01');
           await page.getByText('Code not found:',{exact:true}).waitFor({timeout:5000});
-          await page.addInitScript(()=>localStorage.setItem('rto_explorer_proxy_url',location.origin+'/test-proxy'));
+          await page.evaluate(()=>localStorage.setItem('rto_explorer_proxy_url',location.origin+'/test-proxy'));
           const requests=[];
           await page.route('**/test-proxy/**',async route=>{
             const url=new URL(route.request().url());
