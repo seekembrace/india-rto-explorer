@@ -6,12 +6,14 @@ export interface CuratedRtoMeta {
   displayName: string;
   locality: string;
   address: string;
-  timings: string;
+  timings?: string;
+  placeId?: string;
+  contactSource?: string;
   workingDays?: string;
   phone?: string;
   email?: string;
   pincodes: string[];
-  coords: [number, number]; // [lon, lat]
+  coords?: [number, number]; // [lon, lat]
   coordStatus: 'verified' | 'approximate';
   mapsQuery: string;
   sourceNote: string;
@@ -24,168 +26,1213 @@ export interface CuratedRtoMeta {
  *   - AP-16 (Vijayawada RTA) replaces AP-39 (AP-39 is a statewide registration series)
  */
 export const CURATED_RTOS: Record<string, CuratedRtoMeta> = {
-  'KA-41': {
-    code: 'KA-41',
-    displayName: 'Jnanabharathi RTO Office',
-    locality: 'Rajarajeshwari Nagar / Jnanabharathi, Bengaluru',
-    address: 'Vishweshwaraiah Layout, Railway Men’s Employees Layout 2nd Stage, SMV Railway Layout, Jnana Ganga Nagar, Bengaluru, Karnataka 560110',
-    timings: '10:00 AM to 2:30 PM (Public Counters) · Sat: 10:00 AM to 12:00 PM',
-    workingDays: 'Mon to Sat (Sun Closed)',
-    phone: '080-28602500',
-    email: 'rtojnbt-ka@nic.in',
-    pincodes: ['560056', '560059', '560060', '560072', '560098', '560110'],
-    coords: [77.4864, 12.9571],
-    coordStatus: 'verified',
-    mapsQuery: 'JNANABHARATHI RTO OFFICE (KA41), Jnana Ganga Nagar, Bengaluru, Karnataka',
-    sourceNote: 'Curated from Karnataka Transport Dept & public listings',
-    lastVerified: '2026-12',
-  },
   'KA-01': {
-    code: 'KA-01',
-    displayName: 'Bengaluru Central (HSR Layout / Koramangala) RTO',
-    locality: 'HSR Layout, Bengaluru',
-    address: '21st Main Road, Agara Village, 1st Sector, HSR Layout, Bengaluru, Karnataka 560102',
-    timings: '10:00 AM to 5:00 PM · Sat: 10:00 AM to 1:00 PM',
-    workingDays: 'Mon to Sat',
-    phone: '080-25533525',
-    email: 'rtobngc-ka@nic.in',
-    pincodes: ['560001', '560025', '560034', '560068', '560095', '560102'],
-    coords: [77.6486, 12.9121],
-    coordStatus: 'verified',
-    mapsQuery: 'Regional Transport Office HSR Layout Bengaluru Central KA-01',
-    sourceNote: 'Curated from public office listings',
-    lastVerified: '2026-12',
+    "code": "KA-01",
+    "displayName": "Bengaluru Central (HSR Layout / Koramangala) RTO",
+    "locality": "HSR Layout, Bengaluru",
+    "address": "21st Main Rd, Agara Village, 1st Sector, HSR Layout, Bengaluru, Karnataka 560102",
+    "placeId": "ChIJq3o5mN4VrjsRYoE28HsMPmg",
+    "pincodes": [
+      "560001",
+      "560025",
+      "560034",
+      "560068",
+      "560095",
+      "560102"
+    ],
+    "coords": [
+      77.64669,
+      12.92169
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Bengaluru Central RTO, 21st Main Rd, Agara Village, 1st Sector, HSR Layout, Bengaluru, Karnataka 560102",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
   },
   'KA-02': {
-    code: 'KA-02',
-    displayName: 'Bengaluru West (Rajajinagar) RTO',
-    locality: 'Rajajinagar, Bengaluru',
-    address: 'BBMP Complex, 12th Main Road, 2nd Block, Rajajinagar, Bengaluru, Karnataka 560010',
-    timings: '10:30 AM to 5:30 PM',
-    workingDays: 'Mon to Sat (Sun Closed)',
-    email: 'rtobngw-ka@nic.in',
-    pincodes: ['560010', '560021', '560040', '560079', '560086'],
-    coords: [77.5542, 12.9982],
-    coordStatus: 'verified',
-    mapsQuery: 'Rajajinagar RTO Office KA-02 Bengaluru',
-    sourceNote: 'Curated from public office listings',
-    lastVerified: '2026-12',
+    "code": "KA-02",
+    "displayName": "Bengaluru West (Rajajinagar) RTO",
+    "locality": "Rajajinagar, Bengaluru",
+    "address": "BBMP Complex, 12th Main Rd, 2nd Block, Rajajinagar, Bengaluru, Karnataka 560010",
+    "placeId": "ChIJcfwwIYw9rjsRBQeNGizTSm8",
+    "pincodes": [
+      "560010",
+      "560021",
+      "560040",
+      "560079",
+      "560086"
+    ],
+    "coords": [
+      77.5542,
+      12.9982
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Bengaluru West RTO, BBMP Complex, 12th Main Rd, 2nd Block, Rajajinagar, Bengaluru, Karnataka 560010",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
   },
   'KA-03': {
-    code: 'KA-03',
-    displayName: 'Bengaluru East (Indiranagar / Kasturinagar) RTO',
-    locality: 'Kasturinagar / Indiranagar, Bengaluru',
-    address: 'CA-15, NGEF East, Kasturinagar, Bengaluru, Karnataka 560043',
-    timings: '10:00 AM to 5:00 PM',
-    workingDays: 'Mon to Fri (Check Saturday schedule)',
-    pincodes: ['560008', '560016', '560038', '560043', '560075', '560093'],
-    coords: [77.6612, 13.0052],
-    coordStatus: 'verified',
-    mapsQuery: 'Indiranagar Kasturinagar RTO KA-03 Bengaluru',
-    sourceNote: 'Curated from public office listings',
-    lastVerified: '2026-12',
+    "code": "KA-03",
+    "displayName": "Bengaluru East (Indiranagar / Kasturinagar) RTO",
+    "locality": "Kasturinagar / Indiranagar, Bengaluru",
+    "address": "Jyothi Nagar, 3CM-311, Jyothi Nagar, Kasturi Nagar, Bengaluru, Karnataka 560016",
+    "placeId": "ChIJ_fMlSwARrjsR3Hf8JaU4sWQ",
+    "pincodes": [
+      "560008",
+      "560016",
+      "560038",
+      "560043",
+      "560075",
+      "560093"
+    ],
+    "coords": [
+      77.6612,
+      13.0052
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Bengaluru East RTO, Jyothi Nagar, 3CM-311, Jyothi Nagar, Kasturi Nagar, Bengaluru, Karnataka 560016",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
   },
   'KA-04': {
-    code: 'KA-04',
-    displayName: 'Bengaluru North (Yeshwanthpur) RTO',
-    locality: 'Yeshwanthpur, Bengaluru',
-    address: '3rd Floor, Shopping Complex, Railway Station Road, Yeshwanthpur, Bengaluru, Karnataka 560022',
-    timings: '10:00 AM to 5:00 PM',
-    workingDays: 'Mon to Fri',
-    phone: '080-23376039',
-    email: 'rtobngn-ka@nic.in',
-    pincodes: ['560012', '560013', '560022', '560054', '560057', '560097'],
-    coords: [77.5504, 13.0252],
-    coordStatus: 'verified',
-    mapsQuery: 'Yeshwanthpur RTO Office KA-04 Bengaluru',
-    sourceNote: 'Curated from public office listings',
-    lastVerified: '2026-12',
+    "code": "KA-04",
+    "displayName": "Bengaluru North (Yeshwanthpur) RTO",
+    "locality": "Yeshwanthpur, Bengaluru",
+    "address": "3rd Floor, Shopping Complex, Railway Station Rd, Kamla Nehru. Extension, Yeswanthpur, Bengaluru, Karnataka 560022",
+    "placeId": "ChIJs0V4EBQ9rjsRbfK_dC7n2qo",
+    "phone": "+91 80 2337 6039",
+    "pincodes": [
+      "560012",
+      "560013",
+      "560022",
+      "560054",
+      "560057",
+      "560097"
+    ],
+    "coords": [
+      77.5504,
+      13.0252
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Bengaluru North RTO, 3rd Floor, Shopping Complex, Railway Station Rd, Kamla Nehru. Extension, Yeswanthpur, Bengaluru, Karnataka 560022",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
   },
   'KA-05': {
-    code: 'KA-05',
-    displayName: 'Bengaluru South (Jayanagar / JP Nagar) RTO',
-    locality: 'Jayanagar / JP Nagar, Bengaluru',
-    address: 'Survey No. 64/1, Anjanapura, Uttarahalli Hobli, JP Nagar 9th Phase, Bengaluru, Karnataka 560108',
-    timings: '10:00 AM to 5:00 PM · Sat: 10:00 AM to 1:00 PM',
-    workingDays: 'Mon to Sat',
-    email: 'rtobngs-ka@nic.in',
-    pincodes: ['560004', '560011', '560041', '560061', '560062', '560078', '560108'],
-    coords: [77.5712, 12.8712],
-    coordStatus: 'verified',
-    mapsQuery: 'Jayanagar Bengaluru South RTO KA-05 JP Nagar',
-    sourceNote: 'Curated from public office listings',
-    lastVerified: '2026-12',
+    "code": "KA-05",
+    "displayName": "Bengaluru South (Jayanagar / JP Nagar) RTO",
+    "locality": "Jayanagar / JP Nagar, Bengaluru",
+    "address": "Royal Park Residency Layout 2, JP Nagar 9th Phase, J. P. Nagar, Bengaluru, Karnataka 560108",
+    "placeId": "ChIJTegPHX1rrjsR92_-UWXXnNk",
+    "pincodes": [
+      "560004",
+      "560011",
+      "560041",
+      "560061",
+      "560062",
+      "560078",
+      "560108"
+    ],
+    "coords": [
+      77.56244,
+      12.86481
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Bengaluru South RTO, Royal Park Residency Layout 2, JP Nagar 9th Phase, J. P. Nagar, Bengaluru, Karnataka 560108",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-06': {
+    "code": "KA-06",
+    "displayName": "Tumkur RTO",
+    "locality": "Tumakuru, Karnataka",
+    "address": "L-8, Bangalore - Honavar Road Industrial Estate, Opp. Reserve Police Ground, Ashok Nagar, Tumakuru, Karnataka 572103",
+    "placeId": "ChIJgWRpGDkssDsR9WLw89kKS8E",
+    "phone": "0816-2278473",
+    "contactSource": "https://tumkur.nic.in/en/regional-transport-office/",
+    "pincodes": [
+      "572103"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Tumkur RTO, L-8, Bangalore - Honavar Road Industrial Estate, Opp. Reserve Police Ground, Ashok Nagar, Tumakuru, Karnataka 572103",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-07': {
+    "code": "KA-07",
+    "displayName": "Kolar RTO",
+    "locality": "Kolar, Karnataka",
+    "address": "Office of the regional Transport Officer Saarige Soudha, Bangarpeta, Rahmat Nagar Main Rd, Kolar, Karnataka 563101",
+    "placeId": "ChIJf4TF5FzwrTsRo9kBuPyH92Q",
+    "phone": "08152-222039",
+    "email": "rtoklr-ka@nic.in",
+    "contactSource": "https://kolar.nic.in/en/officers/",
+    "pincodes": [
+      "563101"
+    ],
+    "coords": [
+      78.13531,
+      13.11944
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Kolar RTO, Office of the regional Transport Officer Saarige Soudha, Bangarpeta, Rahmat Nagar Main Rd, Kolar, Karnataka 563101",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-08': {
+    "code": "KA-08",
+    "displayName": "K G F ARTO",
+    "locality": "KGF, Karnataka",
+    "address": "near rto office, Kolar Gold Fields, Henry Colony, Robertson Pet, Karnataka 563118",
+    "placeId": "ChIJH_gxZwnrrTsRNq_C_g4K6gE",
+    "phone": "08153-260214",
+    "contactSource": "https://kolar.nic.in/en/whoswho/venkatesulu-j/",
+    "pincodes": [
+      "563118"
+    ],
+    "coords": [
+      78.25181,
+      12.96931
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "K G F ARTO, near rto office, Kolar Gold Fields, Henry Colony, Robertson Pet, Karnataka 563118",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
   },
   'KA-09': {
-    code: 'KA-09',
-    displayName: 'Mysuru West RTO',
-    locality: 'Lakshmipuram, Mysuru',
-    address: 'Jhansi Lakshmi Bai Road, Lakshmipuram, Mysuru, Karnataka 570005',
-    timings: '10:00 AM to 5:30 PM',
-    workingDays: 'Mon to Sat',
-    pincodes: ['570001', '570004', '570005', '570008'],
-    coords: [76.6413, 12.3016],
-    coordStatus: 'approximate',
-    mapsQuery: 'Mysuru West RTO KA-09 Lakshmipuram',
-    sourceNote: 'Curated locality metadata; verify exact counter address before visiting',
-    lastVerified: '2026-12',
+    "code": "KA-09",
+    "displayName": "Mysuru West RTO",
+    "locality": "Lakshmipuram, Mysuru",
+    "address": "MG Road, Chamarajapura, Chamarajapuram Mohalla, Lakshmipuram, Mysuru, Karnataka 570005",
+    "placeId": "ChIJvWQ9cQdwrzsRKXiwe_k8ALY",
+    "phone": "0821-2330364",
+    "email": "rtomysw-ka@nic.in",
+    "contactSource": "https://mysore.nic.in/en/service/driving-license/",
+    "pincodes": [
+      "570001",
+      "570004",
+      "570005",
+      "570008"
+    ],
+    "coords": [
+      76.64231,
+      12.29869
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Mysuru West RTO, MG Road, Chamarajapura, Chamarajapuram Mohalla, Lakshmipuram, Mysuru, Karnataka 570005",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-10': {
+    "code": "KA-10",
+    "displayName": "Chamarajanagar RTO",
+    "locality": "Chamarajanagar, Karnataka",
+    "address": "Chamarajanagar, Karnataka 571313",
+    "placeId": "ChIJ1983HJkxrzsROTJMfggbUFw",
+    "phone": "+91 82262 22444",
+    "pincodes": [
+      "571313"
+    ],
+    "coords": [
+      76.92931,
+      11.90919
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Chamarajanagar RTO, Chamarajanagar, Karnataka 571313",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-11': {
+    "code": "KA-11",
+    "displayName": "Mandya RTO",
+    "locality": "Mandya, Karnataka",
+    "address": "RTO Rd, Subash Nagar, Mandya, Karnataka 571401",
+    "placeId": "ChIJWQf7ouSgrzsRH806cXAkGr4",
+    "pincodes": [
+      "571401"
+    ],
+    "coords": [
+      76.88481,
+      12.52106
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Mandya RTO, RTO Rd, Subash Nagar, Mandya, Karnataka 571401",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-12': {
+    "code": "KA-12",
+    "displayName": "Madikeri RTO",
+    "locality": "Madikeri, Karnataka",
+    "address": "Abbey Falls Rd, Kalakeri Nidugane, Karnataka 571202",
+    "placeId": "ChIJD8_WB5yqpTsRmZRmHTZ9mt0",
+    "phone": "+91 82722 25785",
+    "pincodes": [
+      "571202"
+    ],
+    "coords": [
+      75.72006,
+      12.45169
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Madikeri RTO, Abbey Falls Rd, Kalakeri Nidugane, Karnataka 571202",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-13': {
+    "code": "KA-13",
+    "displayName": "Hassan RTO",
+    "locality": "Hassan, Karnataka",
+    "address": "Sri Rama Nagara, Hassan, Karnataka 573201",
+    "placeId": "ChIJj7MutPhIpTsRkXcLN_YqjO4",
+    "pincodes": [
+      "573201"
+    ],
+    "coords": [
+      76.13219,
+      13.02156
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Hassan RTO, Sri Rama Nagara, Hassan, Karnataka 573201",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-14': {
+    "code": "KA-14",
+    "displayName": "Shimoga RTO",
+    "locality": "Shivamogga, Karnataka",
+    "address": "Police Station, Sowlang Road, Old D.C Office Compound, Basavanagudi, near Jayanagara, Shivamogga, Karnataka 577201",
+    "placeId": "ChIJ2096ISqpuzsRl66P3cz_UkU",
+    "pincodes": [
+      "577201"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Shimoga RTO, Police Station, Sowlang Road, Old D.C Office Compound, Basavanagudi, near Jayanagara, Shivamogga, Karnataka 577201",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-15': {
+    "code": "KA-15",
+    "displayName": "Sagar ARTO",
+    "locality": "Sagar, Karnataka",
+    "address": "RTO SAGAR, Ikkeri Road, Shimoga District, behind SMP, Sagara, Karnataka 577401",
+    "placeId": "ChIJ-efbOSSLuzsRomR0UXlb7ds",
+    "pincodes": [
+      "577401"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Sagar ARTO, RTO SAGAR, Ikkeri Road, Shimoga District, behind SMP, Sagara, Karnataka 577401",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-16': {
+    "code": "KA-16",
+    "displayName": "Chitradurga RTO",
+    "locality": "Chitradurga, Karnataka",
+    "address": "NH Service Rd, Maniyur, Chitradurga, Karnataka 577501",
+    "placeId": "ChIJDaODQh11ujsRTDWStUe_vcY",
+    "email": "rtoctg-ka@nic.in",
+    "contactSource": "https://chitradurga.nic.in/en/directory/regional-transport-office-chitradurga/",
+    "pincodes": [
+      "577501"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Chitradurga RTO, NH Service Rd, Maniyur, Chitradurga, Karnataka 577501",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-17': {
+    "code": "KA-17",
+    "displayName": "Davanagere RTO",
+    "locality": "Davanagere, Karnataka",
+    "address": "Regional Transport Office (Rto)Davanagere, Kondajji Rd, B Block, Devaraj Urs Layout, Devaraj Urs Badavane, Davangere, Karnataka 577006",
+    "placeId": "ChIJr11mvo4lujsRLsgn3zNvxmA",
+    "phone": "+91 81922 59848",
+    "pincodes": [
+      "577006"
+    ],
+    "coords": [
+      75.90694,
+      14.47881
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Davanagere RTO, Regional Transport Office (Rto)Davanagere, Kondajji Rd, B Block, Devaraj Urs Layout, Devaraj Urs Badavane, Davangere, Karnataka 577006",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-18': {
+    "code": "KA-18",
+    "displayName": "Chikamanglur RTO",
+    "locality": "Chikkamagaluru, Karnataka",
+    "address": "KM Rd, Chikkamagaluru, Karnataka 577102",
+    "placeId": "ChIJp6Z0YRzaujsRQ3WR0l6eXWs",
+    "phone": "+91 82622 20366",
+    "pincodes": [
+      "577102"
+    ],
+    "coords": [
+      75.81131,
+      13.33944
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Chikamanglur RTO, KM Rd, Chikkamagaluru, Karnataka 577102",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
   },
   'KA-19': {
-    code: 'KA-19',
-    displayName: 'Mangaluru RTO',
-    locality: 'Nehru Maidan / Attavar, Mangaluru',
-    address: 'AB Shetty Circle, Near Nehru Maidan, Mangaluru, Karnataka 575001',
-    timings: '10:00 AM to 5:30 PM',
-    workingDays: 'Mon to Sat',
-    pincodes: ['575001', '575002', '575003', '575004'],
-    coords: [74.8436, 12.8664],
-    coordStatus: 'approximate',
-    mapsQuery: 'Mangaluru RTO KA-19',
-    sourceNote: 'Curated locality metadata',
-    lastVerified: '2026-12',
+    "code": "KA-19",
+    "displayName": "Mangaluru RTO",
+    "locality": "Nehru Maidan / Attavar, Mangaluru",
+    "address": "Maidan Rd, opp. Nehru Maidan, Attavar, Mangaluru, Karnataka 575001",
+    "placeId": "ChIJxyV6cLJbozsRO5t_UvzWZy0",
+    "pincodes": [
+      "575001",
+      "575002",
+      "575003",
+      "575004"
+    ],
+    "coords": [
+      74.8436,
+      12.8664
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Mangalore RTO, Maidan Rd, opp. Nehru Maidan, Attavar, Mangaluru, Karnataka 575001",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-20': {
+    "code": "KA-20",
+    "displayName": "Udupi RTO",
+    "locality": "Udupi, Karnataka",
+    "address": "PRESS CORNER, Dr VS Acharya Rd, opp. Rajatadri, Manipal, Saralebettu, Udupi, Karnataka 576104",
+    "placeId": "ChIJZaYw2FOjvDsRuLAm4QRo9WU",
+    "phone": "0820-2575137",
+    "email": "rto-udp-ka@nic.in",
+    "contactSource": "https://udupi.nic.in/en/ddmp-sample/",
+    "pincodes": [
+      "576104"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Udupi RTO, PRESS CORNER, Dr VS Acharya Rd, opp. Rajatadri, Manipal, Saralebettu, Udupi, Karnataka 576104",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-21': {
+    "code": "KA-21",
+    "displayName": "Puttur RTO",
+    "locality": "Puttur, Karnataka",
+    "address": "RTO, Nehru Nagar - Bannur - Haradi Rd, Bannur, Puttur, Karnataka 574201",
+    "placeId": "ChIJad5oDpm9pDsR1nrBFjS6VcE",
+    "pincodes": [
+      "574201"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Puttur RTO, RTO, Nehru Nagar - Bannur - Haradi Rd, Bannur, Puttur, Karnataka 574201",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-22': {
+    "code": "KA-22",
+    "displayName": "Regional Transport Office Belagavi",
+    "locality": "Belagavi, Karnataka",
+    "address": "590016, New RTO Office, Shivaji Nagar, Belagavi Cantonment, Karnataka 590016",
+    "placeId": "ChIJYwmnG7dmvzsRSKmgnpwVF2c",
+    "pincodes": [
+      "590016"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Regional Transport Office Belagavi, 590016, New RTO Office, Shivaji Nagar, Belagavi Cantonment, Karnataka 590016",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-23': {
+    "code": "KA-23",
+    "displayName": "Chikkodi RTO",
+    "locality": "Chikkodi, Karnataka",
+    "address": "Chikodi RTO, Nippani - Mudhol Rd, Chikkodi, Karnataka 591201",
+    "placeId": "ChIJ02xh6STqwDsRCl4giUzX1d8",
+    "pincodes": [
+      "591201"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Chikkodi RTO, Chikodi RTO, Nippani - Mudhol Rd, Chikkodi, Karnataka 591201",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-24': {
+    "code": "KA-24",
+    "displayName": "Bailhongal RTO",
+    "locality": "Bailhongal, Karnataka",
+    "address": "road, behind Carmel school, Devalapur, Bailhongal, Karnataka 591102",
+    "placeId": "ChIJ-fwwbHFPvzsRN9-v4O0Fhrc",
+    "pincodes": [
+      "591102"
+    ],
+    "coords": [
+      74.83869,
+      15.80119
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Bailhongal RTO, road, behind Carmel school, Devalapur, Bailhongal, Karnataka 591102",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-25': {
+    "code": "KA-25",
+    "displayName": "Dharwad West RTO",
+    "locality": "Dharwad, Karnataka",
+    "address": "Hubballi - Dharwad Rd, Navanagar, Dharwad, Hubballi, Karnataka 580025",
+    "placeId": "ChIJ1dtsMXDRuDsRVOCu86KRwfs",
+    "phone": "+91 836 223 3929",
+    "pincodes": [
+      "580025"
+    ],
+    "coords": [
+      75.07519,
+      15.40106
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Dharwad West RTO, Hubballi - Dharwad Rd, Navanagar, Dharwad, Hubballi, Karnataka 580025",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-26': {
+    "code": "KA-26",
+    "displayName": "Gadag RTO",
+    "locality": "Gadag, Karnataka",
+    "address": "Regional Transport Office Gadag, 3739, Pandurangapur, Karnataka 582103",
+    "placeId": "ChIJVUxGUxH8uDsR27TSGauGlxA",
+    "phone": "08372-237078",
+    "contactSource": "https://gadag.nic.in/en/directory/",
+    "pincodes": [
+      "582103"
+    ],
+    "coords": [
+      75.60381,
+      15.38444
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Gadag RTO, Regional Transport Office Gadag, 3739, Pandurangapur, Karnataka 582103",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-27': {
+    "code": "KA-27",
+    "displayName": "Haveri RTO",
+    "locality": "Haveri, Karnataka",
+    "address": "OLD, PB Rd, Netaji Nagar, Vidya Nagar, Haveri, Karnataka 581110",
+    "placeId": "ChIJkcJxWqFpuTsRbCkDL1qdI-8",
+    "pincodes": [
+      "581110"
+    ],
+    "coords": [
+      75.37794,
+      14.81719
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Haveri RTO, OLD, PB Rd, Netaji Nagar, Vidya Nagar, Haveri, Karnataka 581110",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-28': {
+    "code": "KA-28",
+    "displayName": "Bijapur RTO",
+    "locality": "Vijayapura, Karnataka",
+    "address": "Bagalkot Rd, Bammanajogi, Vijayapura, Karnataka 586109",
+    "placeId": "ChIJ20dRdWFVxjsR8NOgXWLOVwI",
+    "pincodes": [
+      "586109"
+    ],
+    "coords": [
+      75.71681,
+      16.81356
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Bijapur RTO, Bagalkot Rd, Bammanajogi, Vijayapura, Karnataka 586109",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-29': {
+    "code": "KA-29",
+    "displayName": "Bagalkot RTO",
+    "locality": "Bagalkot, Karnataka",
+    "address": "Regional Transport Office, Vidayagiri, Bagalkot, Karnataka 587103",
+    "placeId": "ChIJo8cnXBx5xzsREA1T28iMT8g",
+    "pincodes": [
+      "587103"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Bagalkot RTO, Regional Transport Office, Vidayagiri, Bagalkot, Karnataka 587103",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-30': {
+    "code": "KA-30",
+    "displayName": "Karwar RTO",
+    "locality": "Karwar, Karnataka",
+    "address": "opp. to rock garden, Kodibag, Karwar, Karnataka 581301",
+    "placeId": "ChIJiW6GjctgvjsR-zmRkgR4emA",
+    "pincodes": [
+      "581301"
+    ],
+    "coords": [
+      74.12819,
+      14.81819
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Karwar RTO, opp. to rock garden, Kodibag, Karwar, Karnataka 581301",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-31': {
+    "code": "KA-31",
+    "displayName": "Sirsi RTO",
+    "locality": "Sirsi, Karnataka",
+    "address": "Sirsi, Karnataka 581402",
+    "placeId": "ChIJ--yveQCvvjsR0xAfTNTnrvc",
+    "pincodes": [
+      "581402"
+    ],
+    "coords": [
+      74.84906,
+      14.62419
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Sirsi RTO, Sirsi, Karnataka 581402",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-32': {
+    "code": "KA-32",
+    "displayName": "Kalaburagi RTO",
+    "locality": "Kalaburagi, Karnataka",
+    "address": "Public Garden Rd, Halbarga, Brhampur, Kalaburagi, Karnataka 585103",
+    "placeId": "ChIJXeMggGzHyDsRLz_afx_aGDI",
+    "pincodes": [
+      "585103"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Kalaburagi RTO, Public Garden Rd, Halbarga, Brhampur, Kalaburagi, Karnataka 585103",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-33': {
+    "code": "KA-33",
+    "displayName": "Yadgiri RTO",
+    "locality": "Yadgir, Karnataka",
+    "address": "Yadagiri - Chittapur Rd, Yadgiri, Karnataka 585202",
+    "placeId": "ChIJrZHzk8dTyDsRs1uhq3Ljcmc",
+    "email": "rtoydgr-ka@nic.in",
+    "contactSource": "https://yadgir.nic.in/en/contact-directory-2/",
+    "pincodes": [
+      "585202"
+    ],
+    "coords": [
+      77.12606,
+      16.75331
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Yadgiri RTO, Yadagiri - Chittapur Rd, Yadgiri, Karnataka 585202",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-34': {
+    "code": "KA-34",
+    "displayName": "Bellary RTO",
+    "locality": "Ballari, Karnataka",
+    "address": "Bellary Hospet Road, Cantonment, Ballari, Karnataka 583104",
+    "placeId": "ChIJny85XsYTtzsR1tfPZWwW2KE",
+    "phone": "+91 83922 40048",
+    "pincodes": [
+      "583104"
+    ],
+    "coords": [
+      76.89931,
+      15.14756
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Bellary RTO, Bellary Hospet Road, Cantonment, Ballari, Karnataka 583104",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-35': {
+    "code": "KA-35",
+    "displayName": "Hospet RTO",
+    "locality": "Hospet, Karnataka",
+    "address": "Hosapete, Karnataka 583203",
+    "placeId": "ChIJIzS8c6XWuTsRtR2KwKEUEO4",
+    "pincodes": [
+      "583203"
+    ],
+    "coords": [
+      76.37706,
+      15.25769
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Hospet RTO, Hosapete, Karnataka 583203",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-36': {
+    "code": "KA-36",
+    "displayName": "Raichur RTO",
+    "locality": "Raichur, Karnataka",
+    "address": "Mantralayam Road, Raichur",
+    "placeId": "ChIJhb_nhJDXyTsRDdkCMOiOav4",
+    "phone": "08532-223094",
+    "email": "rtorcr-ka@nic.in",
+    "contactSource": "https://raichur.nic.in/en/department/rto-contact-en/",
+    "pincodes": [],
+    "coordStatus": "approximate",
+    "mapsQuery": "Raichur RTO, Mantralayam Road, Raichur",
+    "sourceNote": "District directory address differs from the map listing. Call before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-37': {
+    "code": "KA-37",
+    "displayName": "Koppal RTO",
+    "locality": "Koppal, Karnataka",
+    "address": "KA37 kargil malayya petrol bank back said 3rd cross, Koppal, Karnataka 583231",
+    "placeId": "ChIJWwme387LuTsRcua_5Ork2bo",
+    "pincodes": [
+      "583231"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Koppal RTO, KA37 kargil malayya petrol bank back said 3rd cross, Koppal, Karnataka 583231",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-38': {
+    "code": "KA-38",
+    "displayName": "Bidar RTO",
+    "locality": "Bidar, Karnataka",
+    "address": "Shop No 17, Housing Board complex, New RTO office, Naubad, Bidar, Karnataka 585404",
+    "placeId": "ChIJexoZO1DBzjsROOlGqviIFmc",
+    "pincodes": [
+      "585404"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Bidar RTO, Shop No 17, Housing Board complex, New RTO office, Naubad, Bidar, Karnataka 585404",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-39': {
+    "code": "KA-39",
+    "displayName": "Bhalki ARTO",
+    "locality": "Bhalki, Karnataka",
+    "address": "humnabad road, Bhalki, Karnataka 585413",
+    "placeId": "ChIJv8rntjvgzjsRyJbTOSW9PrY",
+    "pincodes": [
+      "585413"
+    ],
+    "coords": [
+      77.21006,
+      18.03169
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Bhalki ARTO, humnabad road, Bhalki, Karnataka 585413",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-40': {
+    "code": "KA-40",
+    "displayName": "Chickaballapur RTO",
+    "locality": "Chikkaballapur, Karnataka",
+    "address": "Chithravathi cross, NH 44, Chikkaballapur, Honnenahalli, Karnataka 562101",
+    "placeId": "ChIJaWRon9nvsTsR6OafbLA9ziA",
+    "email": "rtocbpr-ka@nic.in",
+    "contactSource": "https://chikkaballapur.nic.in/en/department/regional-transport-office/",
+    "pincodes": [
+      "562101"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Chickaballapur RTO, Chithravathi cross, NH 44, Chikkaballapur, Honnenahalli, Karnataka 562101",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-41': {
+    "code": "KA-41",
+    "displayName": "Jnanabharathi RTO Office",
+    "locality": "Rajarajeshwari Nagar / Jnanabharathi, Bengaluru",
+    "address": "RTO Office Vishweshwaraiah Layout, Railway Mens Employees Layout 2nd stage, SMV, Railway Layout, Jnana Ganga Nagar, Bengaluru, Karnataka",
+    "placeId": "ChIJH3vGAxk_rjsRfNnJRy5HoDs",
+    "pincodes": [
+      "560056",
+      "560059",
+      "560060",
+      "560072",
+      "560098",
+      "560110"
+    ],
+    "coords": [
+      77.48731,
+      12.96144
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Jnanabharathi RTO, RTO Office Vishweshwaraiah Layout, Railway Mens Employees Layout 2nd stage, SMV, Railway Layout, Jnana Ganga Nagar, Bengaluru, Karnataka",
+    "sourceNote": "Postal codes vary across listings. Check the office location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-42': {
+    "code": "KA-42",
+    "displayName": "Ramanagar RTO",
+    "locality": "Ramanagara, Karnataka",
+    "address": "SH17, Vijaya Nagar, Ramanagara, Karnataka 562159",
+    "placeId": "ChIJTTq2gYZOrjsRENH71h8vuyA",
+    "pincodes": [
+      "562159"
+    ],
+    "coords": [
+      77.29519,
+      12.73169
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Ramanagar RTO, SH17, Vijaya Nagar, Ramanagara, Karnataka 562159",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-43': {
+    "code": "KA-43",
+    "displayName": "Devanahalli ARTO",
+    "locality": "Devanahalli, Karnataka",
+    "address": "Assistant Regional Transport Office, taluk, NH 44, Rani Cross(Nandi Cross), Devanahalli, Devanahalli Town, Karnataka 562110",
+    "placeId": "ChIJq6oa1erisTsR3I3r1raMIsc",
+    "pincodes": [
+      "562110"
+    ],
+    "coords": [
+      77.71881,
+      13.26794
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Devanahalli ARTO, Assistant Regional Transport Office, taluk, NH 44, Rani Cross(Nandi Cross), Devanahalli, Devanahalli Town, Karnataka 562110",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-44': {
+    "code": "KA-44",
+    "displayName": "Tiptur ARTO",
+    "locality": "Tiptur, Karnataka",
+    "address": "Krishna Raja Extension, Tiptur, Karnataka 572201",
+    "placeId": "ChIJPZ5Fv7YAsDsRyi92GFcospg",
+    "pincodes": [
+      "572201"
+    ],
+    "coords": [
+      76.47481,
+      13.26469
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Tiptur ARTO, Krishna Raja Extension, Tiptur, Karnataka 572201",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-45': {
+    "code": "KA-45",
+    "displayName": "Hunsur ARTO",
+    "locality": "Hunsur, Karnataka",
+    "address": "Hunsur, Karnataka 571105",
+    "placeId": "ChIJmXsbGCmFpTsRhhuZatX1Zbs",
+    "phone": "0822-2252699",
+    "contactSource": "https://mysore.nic.in/en/service/driving-license/",
+    "pincodes": [
+      "571105"
+    ],
+    "coords": [
+      76.27931,
+      12.31319
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Hunsur ARTO, Hunsur, Karnataka 571105",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-46': {
+    "code": "KA-46",
+    "displayName": "Sakaleshpura ARTO",
+    "locality": "Sakleshpur, Karnataka",
+    "address": "Sakleshpur, Hassan, NH-48, Mangalore Bangalore High, Hassan, Hassan, Karnataka 573134",
+    "placeId": "ChIJFVrOZwkmpTsRKj9UiHDaft4",
+    "pincodes": [
+      "573134"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Sakaleshpura ARTO, Sakleshpur, Hassan, NH-48, Mangalore Bangalore High, Hassan, Hassan, Karnataka 573134",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-47': {
+    "code": "KA-47",
+    "displayName": "Honnavar ARTO",
+    "locality": "Honnavar, Karnataka",
+    "address": "1267, Honavar-Areangadi Rd, Honnavar, Karki, Karnataka 581334",
+    "placeId": "ChIJn0fXHR47vDsR0Mv356SwSu0",
+    "phone": "+91 83872 20033",
+    "pincodes": [
+      "581334"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Honnavar ARTO, 1267, Honavar-Areangadi Rd, Honnavar, Karki, Karnataka 581334",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-48': {
+    "code": "KA-48",
+    "displayName": "Jamkhandi ARTO",
+    "locality": "Jamkhandi, Karnataka",
+    "address": "Siddapur, Karnataka 587301",
+    "placeId": "ChIJ9ZSspoY-xzsRoGm83rG_0E8",
+    "pincodes": [
+      "587301"
+    ],
+    "coords": [
+      75.28906,
+      16.47306
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Jamkhandi ARTO, Siddapur, Karnataka 587301",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-49': {
+    "code": "KA-49",
+    "displayName": "Gokak ARTO",
+    "locality": "Gokak, Karnataka",
+    "address": "Gokak, Karnataka 591307",
+    "placeId": "ChIJjW_xJNaxwDsRrE1NCeNusrE",
+    "pincodes": [
+      "591307"
+    ],
+    "coords": [
+      74.84994,
+      16.15969
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Gokak ARTO, Gokak, Karnataka 591307",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
   },
   'KA-50': {
-    code: 'KA-50',
-    displayName: 'Yelahanka RTO Office',
-    locality: 'Yelahanka, Bengaluru',
-    address: 'Singanayakanahalli, Yelahanka New Town, Bengaluru, Karnataka 560064',
-    timings: '10:00 AM to 5:00 PM',
-    workingDays: 'Mon to Fri',
-    pincodes: ['560063', '560064', '560092', '560106'],
-    coords: [77.5714, 13.1282],
-    coordStatus: 'verified',
-    mapsQuery: 'Yelahanka RTO Office KA-50 Bengaluru',
-    sourceNote: 'Curated from public office listings',
-    lastVerified: '2026-12',
+    "code": "KA-50",
+    "displayName": "Yelahanka RTO Office",
+    "locality": "Yelahanka, Bengaluru",
+    "address": "Survey no 111, 649, Yelahanka, Singanayakanahalli, Karnataka 560119",
+    "placeId": "ChIJ24RORfkhrjsRcJTw6-EFs74",
+    "phone": "+91 80 2972 9909",
+    "pincodes": [
+      "560063",
+      "560064",
+      "560092",
+      "560106",
+      "560119"
+    ],
+    "coords": [
+      77.5714,
+      13.1282
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Yalahanka RTO, Survey no 111, 649, Yelahanka, Singanayakanahalli, Karnataka 560119",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
   },
   'KA-51': {
-    code: 'KA-51',
-    displayName: 'Electronic City RTO Office',
-    locality: 'BTM 4th Stage / Electronic City, Bengaluru',
-    address: 'Vijaya Bank Layout, BTM 4th Stage, 2nd Main, Devarachikkanahalli, Bengaluru, Karnataka 560076',
-    timings: '10:00 AM to 2:30 PM · Sat: 10:30 AM to 12:30 PM',
-    workingDays: 'Mon to Sat',
-    pincodes: ['560076', '560083', '560099', '560100', '560105'],
-    coords: [77.6114, 12.8933],
-    coordStatus: 'verified',
-    mapsQuery: 'Electronic City KA-51 RTO Office Devarachikkanahalli Bengaluru',
-    sourceNote: 'Curated from public office listings',
-    lastVerified: '2026-12',
+    "code": "KA-51",
+    "displayName": "Electronic City RTO Office",
+    "locality": "BTM 4th Stage / Electronic City, Bengaluru",
+    "address": "BTM 4th stage, 5th Main Rd, Vijaya Bank Layout, Devarachikkana Halli, Bengaluru, Karnataka 560076",
+    "placeId": "ChIJc8PWLK9srjsR3j3Hwgip3_4",
+    "phone": "+91 80 2991 1921",
+    "pincodes": [
+      "560076",
+      "560083",
+      "560099",
+      "560100",
+      "560105"
+    ],
+    "coords": [
+      77.6114,
+      12.8933
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Electronic City RTO, BTM 4th stage, 5th Main Rd, Vijaya Bank Layout, Devarachikkana Halli, Bengaluru, Karnataka 560076",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-52': {
+    "code": "KA-52",
+    "displayName": "Nelamangala RTO",
+    "locality": "Nelamangala, Karnataka",
+    "address": "Nelamangala Rto Office, Gowdahalli, Karnataka 562162",
+    "placeId": "ChIJHRCjvOclrjsR9W0wB6Y-jcY",
+    "pincodes": [
+      "562162"
+    ],
+    "coords": [
+      77.43444,
+      13.05356
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Nelamangala RTO, Nelamangala Rto Office, Gowdahalli, Karnataka 562162",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
   },
   'KA-53': {
-    code: 'KA-53',
-    displayName: 'Krishnarajapuram (KR Puram) RTO',
-    locality: 'KR Puram / Whitefield, Bengaluru',
-    address: '166, Old Madras Road, Hosabasavanapura, Bhattarahalli, KR Puram, Bengaluru, Karnataka 560049',
-    timings: '10:00 AM to 5:00 PM',
-    workingDays: 'Mon to Fri',
-    pincodes: ['560036', '560037', '560048', '560049', '560066', '560067'],
-    coords: [77.7176, 13.0148],
-    coordStatus: 'verified',
-    mapsQuery: 'Regional Transport Office Krishnarajapura KA-53 Bengaluru',
-    sourceNote: 'Curated from public office listings',
-    lastVerified: '2026-12',
+    "code": "KA-53",
+    "displayName": "Krishnarajapuram (KR Puram) RTO",
+    "locality": "KR Puram / Whitefield, Bengaluru",
+    "address": "166, Old Madras Rd, Hosabasavanapura, Medahalli, Bengaluru, Karnataka 560049",
+    "placeId": "ChIJMfYLAUwQrjsRfkxoILtJoDc",
+    "pincodes": [
+      "560036",
+      "560037",
+      "560048",
+      "560049",
+      "560066",
+      "560067"
+    ],
+    "coords": [
+      77.71656,
+      13.02319
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Krishnarajapuram RTO, 166, Old Madras Rd, Hosabasavanapura, Medahalli, Bengaluru, Karnataka 560049",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
   },
+  'KA-54': {
+    "code": "KA-54",
+    "displayName": "Nagamangala RTO",
+    "locality": "Nagamangala, Karnataka",
+    "address": "SH 85, Nagamangala, Karnataka 571432",
+    "placeId": "ChIJow1Ro5aUrzsRLOzBINxNTDI",
+    "pincodes": [
+      "571432"
+    ],
+    "coords": [
+      76.75081,
+      12.80781
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Nagamangala RTO, SH 85, Nagamangala, Karnataka 571432",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-55': {
+    "code": "KA-55",
+    "displayName": "Mysuru East RTO",
+    "locality": "Mysuru, Karnataka",
+    "address": "Ring Road, Sathgalli, Hale Kesare, Mysuru 570019",
+    "placeId": "ChIJa9UiFLRxrzsRY29QbA0OMNE",
+    "phone": "0821-2330364",
+    "email": "rtomyse-ka@nic.in",
+    "contactSource": "https://mysore.nic.in/en/service/driving-license/",
+    "pincodes": [
+      "570019"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Mysuru East RTO, Ring Road, Sathgalli, Hale Kesare, Mysuru 570019",
+    "sourceNote": "District directory lists Triveni Circle. The map listing differs. Call before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-56': {
+    "code": "KA-56",
+    "displayName": "Basavakalyan ARTO",
+    "locality": "Basavakalyan, Karnataka",
+    "address": "NH 65, Sastapur, Kouiyal, Karnataka 585327",
+    "placeId": "ChIJ17wAjdA7zzsRRf4nLR77hSk",
+    "pincodes": [
+      "585327"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Basavakalyan ARTO, NH 65, Sastapur, Kouiyal, Karnataka 585327",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-57': {
+    "code": "KA-57",
+    "displayName": "Stu And Autorikshaw, Shanthinagar RTO",
+    "locality": "Shanthinagar, Bengaluru",
+    "address": "KSRTC Colony, Shanti Nagar, Bengaluru, Karnataka 560027",
+    "placeId": "ChIJQ6_kns8VrjsRO-4ImLKTZpI",
+    "pincodes": [
+      "560027"
+    ],
+    "coords": [
+      77.59756,
+      12.95344
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Stu And Autorikshaw, Shanthinagar RTO, KSRTC Colony, Shanti Nagar, Bengaluru, Karnataka 560027",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-59': {
+    "code": "KA-59",
+    "displayName": "Chandapura, Bengaluru RTO",
+    "locality": "Chandapura, Karnataka",
+    "address": "Survey No 193 & 194, Chandapura- Anekal Rd, Byagadadenahalli, Marsur, Karnataka 562166",
+    "placeId": "ChIJ9_vlBFlurjsRig3PcbAMFkM",
+    "phone": "+91 80 2782 7265",
+    "pincodes": [
+      "562166"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Chandapura, Bengaluru RTO, Survey No 193 & 194, Chandapura- Anekal Rd, Byagadadenahalli, Marsur, Karnataka 562166",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-63': {
+    "code": "KA-63",
+    "displayName": "Dharwad East RTO",
+    "locality": "Hubballi, Karnataka",
+    "address": "Gabbur, Hubballi, Karnataka 580028",
+    "placeId": "ChIJYZw6UwDXuDsRm_P26l3VHNY",
+    "pincodes": [
+      "580028"
+    ],
+    "coords": [
+      75.14456,
+      15.31094
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Dharwad East RTO, Gabbur, Hubballi, Karnataka 580028",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-64': {
+    "code": "KA-64",
+    "displayName": "Madhugiri, Tumakuru ARTO",
+    "locality": "Madhugiri, Karnataka",
+    "address": "road, GBN Rd, Madhugiri, Karnataka 572132",
+    "placeId": "ChIJi56KG7W1sTsRS0iYxvAWlqw",
+    "pincodes": [
+      "572132"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Madhugiri, Tumakuru ARTO, road, GBN Rd, Madhugiri, Karnataka 572132",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-65': {
+    "code": "KA-65",
+    "displayName": "Dandeli ARTO",
+    "locality": "Dandeli, Karnataka",
+    "address": "Dandeli, Karnataka 581325",
+    "placeId": "ChIJt6P9kgwgvzsROtCWgpyfWU8",
+    "pincodes": [
+      "581325"
+    ],
+    "coords": [
+      74.61969,
+      15.26581
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Dandeli ARTO, Dandeli, Karnataka 581325",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-66': {
+    "code": "KA-66",
+    "displayName": "Tarikere, Chikkamagaluru ARTO",
+    "locality": "Tarikere, Karnataka",
+    "address": "Tarikere, Karnataka 577228",
+    "placeId": "ChIJ-a9IdJ78ujsR1cbSlpcGb7A",
+    "phone": "+91 82612 23888",
+    "pincodes": [
+      "577228"
+    ],
+    "coords": [
+      75.80519,
+      13.71406
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Tarikere, Chikkamagaluru ARTO, Tarikere, Karnataka 577228",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-67': {
+    "code": "KA-67",
+    "displayName": "Chintamani ARTO",
+    "locality": "Chintamani, Karnataka",
+    "address": "Chorapalli, Konappalli, Karnataka 563125",
+    "placeId": "ChIJXSS-XQADsjsRW4-kzoOyNu4",
+    "pincodes": [
+      "563125"
+    ],
+    "coords": [
+      78.01544,
+      13.40806
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Chintamani ARTO, Chorapalli, Konappalli, Karnataka 563125",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-68': {
+    "code": "KA-68",
+    "displayName": "Ranibennur ARTO",
+    "locality": "Ranebennur, Karnataka",
+    "address": "1st Cross St, Sangolli Rayanna Nagar, Maruti Nagar, Ranebennur, Karnataka 581115",
+    "placeId": "ChIJA8FLedZ9uTsRnv5lJe11TxQ",
+    "pincodes": [
+      "581115"
+    ],
+    "coords": [
+      75.61844,
+      14.62106
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Ranibennur ARTO, 1st Cross St, Sangolli Rayanna Nagar, Maruti Nagar, Ranebennur, Karnataka 581115",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-69': {
+    "code": "KA-69",
+    "displayName": "Ramdurga ARTO",
+    "locality": "Ramdurg, Karnataka",
+    "address": "near Mini Vidhana Soudha, Radhapurpeth, Ramdurg, Karnataka 591123",
+    "placeId": "ChIJ21dw9SOhuDsRsj7TNwEQXX8",
+    "pincodes": [
+      "591123"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Ramdurga ARTO, near Mini Vidhana Soudha, Radhapurpeth, Ramdurg, Karnataka 591123",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-70': {
+    "code": "KA-70",
+    "displayName": "Bantwala ARTO",
+    "locality": "Bantwal, Karnataka",
+    "address": "State Highway 101, Melkar, Bantwal, Karnataka 574231",
+    "placeId": "ChIJ7eEQCpumpDsRsX-lp8TpQPU",
+    "pincodes": [
+      "574231"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Bantwala ARTO, State Highway 101, Melkar, Bantwal, Karnataka 574231",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'KA-71': {
+    "code": "KA-71",
+    "displayName": "Athani ARTO",
+    "locality": "Athani, Karnataka",
+    "address": "SH31, Sankonatti, Athani Rural, Karnataka 591304",
+    "placeId": "ChIJqchZcp8rxzsRG7ZI1N2yxRI",
+    "pincodes": [
+      "591304"
+    ],
+    "coords": [
+      75.05319,
+      16.70756
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Athani ARTO, SH31, Sankonatti, Athani Rural, Karnataka 591304",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+
   'MH-01': {
     code: 'MH-01',
     displayName: 'Mumbai Central (Tardeo) RTO',

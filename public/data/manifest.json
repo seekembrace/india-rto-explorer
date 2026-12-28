@@ -15,7 +15,7 @@
     "national": "2026-12-28T05:01:06.498Z",
     "states": "2026-12-28T05:01:06.498Z",
     "directory": "2026-12-28T05:01:06.498Z",
-    "rtos": "2026-12-28T05:01:06.498Z"
+    "rtos": "2026-12-28T05:49:05.887Z"
   },
   "staleStates": [],
   "failedStates": [],
@@ -23,6 +23,6 @@
     "states": 36,
     "offices": 1676,
     "rtosWithStats": 1403,
-    "rtosWithFullBreakdowns": 80
+    "rtosWithFullBreakdowns": 135
   }
 }

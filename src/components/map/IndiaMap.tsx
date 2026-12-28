@@ -204,7 +204,7 @@ export function IndiaMap({
 
   const stateRtoPins = useMemo(() => {
     if (!selectedStateCode) return [];
-    const list = Object.values(CURATED_RTOS).filter((r) => r.code.startsWith(`${selectedStateCode}-`));
+    const list = Object.values(CURATED_RTOS).filter((r) => r.coords && r.code.startsWith(`${selectedStateCode}-`));
     return list.sort((a, b) => {
       const aTop = a.code === hoverPin ? 2 : a.code === selectedRtoCode ? 1 : 0;
       const bTop = b.code === hoverPin ? 2 : b.code === selectedRtoCode ? 1 : 0;
@@ -222,7 +222,7 @@ export function IndiaMap({
       onWheel={(e) => {
         if (!topo) return;
         e.preventDefault();
-        setZoom((z) => Math.max(0.85, Math.min(4, +(z + (e.deltaY < 0 ? 0.25 : -0.25)).toFixed(2))));
+        setZoom((z) => Math.max(0.85, Math.min(10, +(z + (e.deltaY < 0 ? 0.25 : -0.25)).toFixed(2))));
       }}
       onPointerDown={(e) => {
         if (zoom <= 1 || (e.target as HTMLElement).closest('button, select, .map-overlay-top, .map-overlay-bottom, .map-zoom-controls')) return;
@@ -321,7 +321,7 @@ export function IndiaMap({
 
       {/* Floating Zoom Controls */}
       <div className="map-zoom-controls" aria-label="Map zoom controls">
-        <button type="button" onClick={() => setZoom((z) => Math.min(4, +(z + 0.35).toFixed(2)))} title="Zoom in" aria-label="Zoom in">
+        <button type="button" onClick={() => setZoom((z) => Math.min(10, +(z + 0.35).toFixed(2)))} title="Zoom in" aria-label="Zoom in">
           <Plus size={14} />
         </button>
         <button type="button" onClick={() => setZoom((z) => Math.max(0.85, +(z - 0.35).toFixed(2)))} title="Zoom out" aria-label="Zoom out">
@@ -427,6 +427,7 @@ export function IndiaMap({
             {/* Level 2: Curated RTO pins inside zoomed state */}
             {selectedFeature &&
               stateRtoPins.map((pin) => {
+                if (!pin.coords) return null;
                 const pt = projection(pin.coords);
                 if (!pt) return null;
                 const [cx, cy] = pt;
@@ -444,7 +445,7 @@ export function IndiaMap({
                     tabIndex={0}
                     role="button"
                     aria-label={`${pin.code} ${pin.displayName}`}
-                    transform={`translate(${cx}, ${cy})`}
+                    transform={`translate(${cx}, ${cy}) scale(${1/Math.max(1,zoom)})`}
                     onMouseEnter={() => setHoverPin(pin.code)}
                     onMouseLeave={() => setHoverPin((prev) => (prev === pin.code ? null : prev))}
                     onClick={() => onSelectRto(pin.code)}
@@ -577,7 +578,7 @@ export function IndiaMap({
         ) : (
           <div className="ut-strip" style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
             {stateRtoPins.length > 0
-              ? `${stateRtoPins.length} mapped RTO pin${stateRtoPins.length === 1 ? '' : 's'}. Click a pin or browse the Directory tab.`
+              ? `${stateRtoPins.length} office map pin${stateRtoPins.length === 1 ? '' : 's'}. Click a pin or browse the Directory tab.`
               : 'Open the Directory tab to browse all offices in this state.'}
           </div>
         )}

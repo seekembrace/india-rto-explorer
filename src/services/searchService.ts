@@ -112,7 +112,7 @@ export function searchDirectory(
     }
   }
 
-  // 3. Pincode search (strictly verified curated pincodes)
+  // 3. Pincode search (office and locality matches only)
   if (isPincode) {
     for (const cur of Object.values(CURATED_RTOS)) {
       const matchedPin = cur.pincodes.find((p) => p.startsWith(q));
@@ -125,7 +125,7 @@ export function searchDirectory(
         code: cur.code,
         stateCode: cur.code.slice(0, 2),
         title: `${cur.displayName}`,
-        subtitle: `Verified pincode ${matchedPin} · ${cur.locality}`,
+        subtitle: `Locality PIN ${matchedPin} · ${cur.locality}`,
         score: matchedPin === q ? 900 : 750,
       });
     }

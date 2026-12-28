@@ -40,6 +40,7 @@ import {
 import { formatCompactIN, formatDateTimeIST, formatExactIN, formatPlateDisplay } from '../utils/format';
 import { FuelDistribution, RegistrationTrend, VehicleDistribution } from './analytics/Charts';
 import { RankingsTable } from './analytics/RankingsTable';
+import { CoverageTable } from './analytics/CoverageTable';
 import { ComparisonView } from './analytics/ComparisonView';
 
 interface InspectorPanelProps {
@@ -69,7 +70,7 @@ const TABS: { id: PanelTab; label: string }[] = [
   { id: 'analytics', label: 'Analytics' },
   { id: 'directory', label: 'Directory' },
   { id: 'compare', label: 'Compare' },
-  { id: 'sources', label: 'Sources' },
+  { id: 'sources', label: 'Coverage' },
 ];
 
 export function InspectorPanel({
@@ -310,6 +311,7 @@ export function InspectorPanel({
         </div>
       </div>
 
+      {selectedRtoCode && activeRtoStats && <div style={{fontSize:11,color:'var(--text-muted)'}}>Office data · {formatDateTimeIST(activeRtoStats.fetchedAt)}</div>}
       {/* Inspector Section Tabs */}
       <div className="panel-tabs" role="tablist" aria-label="Information sections">
         {TABS.map((t) => (
@@ -330,7 +332,7 @@ export function InspectorPanel({
       </div>
 
       {/* Shared Timeframe Switcher (Overview & Analytics) */}
-      {(activeTab === 'overview' || activeTab === 'analytics') && (
+      {(activeTab === 'overview' || activeTab === 'analytics' || activeTab === 'compare') && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
           <div className="seg-control" role="tablist" aria-label="Reporting timeframe">
             {(
@@ -424,13 +426,15 @@ export function InspectorPanel({
             const curated = CURATED_RTOS[selectedRtoCode];
             const mapsQuery = curated?.mapsQuery || `${scopeTitle} ${selectedRtoCode} RTO Office ${stateMeta?.name || ''} India`;
             const embedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(mapsQuery)}&t=&z=14&ie=UTF8&iwloc=&output=embed`;
-            const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapsQuery)}`;
+            const directionsUrl = curated?.placeId
+              ? 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(mapsQuery)+'&query_place_id='+encodeURIComponent(curated.placeId)
+              : 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(mapsQuery);
             return (
               <section className="panel-section">
                 <div className="section-head">
                   <h2 className="section-title">Location &amp; Contact</h2>
                   <a href={directionsUrl} target="_blank" rel="noreferrer" className="text-link">
-                    <Navigation size={12} /> Directions
+                    <Navigation size={12} /> Open in Maps
                   </a>
                 </div>
                 <iframe
@@ -468,7 +472,7 @@ export function InspectorPanel({
                   {curated?.pincodes?.length ? (
                     <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 2, alignItems: 'center' }}>
                       <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                        Verified pins:
+                        Locality PINs (jurisdiction unconfirmed)
                       </span>
                       {curated.pincodes.map((p) => (
                         <span key={p} className="plate-badge" style={{ fontSize: 10.5 }}>{p}</span>
@@ -477,7 +481,8 @@ export function InspectorPanel({
                   ) : null}
                   {curated && (
                     <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 2 }}>
-                      Coordinates: <strong>{curated.coordStatus}</strong> · {curated.sourceNote} (checked {curated.lastVerified})
+                      {curated.coords ? 'Map pin · '+curated.coordStatus : 'No confirmed pin'} · {curated.sourceNote} · {curated.lastVerified}
+                      {curated.contactSource ? <div><a className="text-link" href={curated.contactSource} target="_blank" rel="noreferrer">District contact directory ↗</a></div> : curated.placeId && curated.phone ? <div>Phone from map listing. Confirm before travel.</div> : null}
                     </div>
                   )}
                 </div>
@@ -674,6 +679,7 @@ export function InspectorPanel({
       {/* --- TAB: SOURCES & COVERAGE --- */}
       {activeTab === 'sources' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontSize: 12.5, lineHeight: 1.55, color: 'var(--text-secondary)' }}>
+          <CoverageTable states={states} directory={directory} selected={selectedStateCode} onSelect={onSelectState} />
           <div>
             <h2 className="section-title" style={{ marginBottom: 6 }}>Independent Project Disclaimer</h2>
             <p style={{ margin: 0 }}>
@@ -694,9 +700,9 @@ export function InspectorPanel({
                 <div className="kpi-sub">of {formatExactIN(coverage.summary.totalDirectoryEntries)} entries</div>
               </div>
               <div className="kpi-cell">
-                <div className="kpi-label">5Y+Active JSON</div>
+                <div className="kpi-label">Fuel &amp; class</div>
                 <div className="kpi-val">{coverage.summary.withFullBreakdowns}</div>
-                <div className="kpi-sub">deep profiles</div>
+                <div className="kpi-sub">full profiles</div>
               </div>
             </div>
             <div style={{ fontSize: 11.5, marginTop: 8, display: 'grid', gridTemplateColumns: '1fr auto', gap: '3px 12px' }}>

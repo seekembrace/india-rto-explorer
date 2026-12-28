@@ -4,7 +4,7 @@
     "totalStates": 36,
     "totalDirectoryEntries": 1676,
     "verifiedWithStats": 1403,
-    "withFullBreakdowns": 80,
+    "withFullBreakdowns": 135,
     "zeroActive": 123,
     "nonRegistering": 149,
     "stateFallbackRejected": 1,
@@ -120,7 +120,7 @@
       "totalEntries": 72,
       "registeringEntries": 72,
       "verifiedWithStats": 67,
-      "fullBreakdowns": 12,
+      "fullBreakdowns": 67,
       "coveragePct": 93.1
     },
     "KL": {

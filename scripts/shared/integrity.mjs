@@ -110,5 +110,5 @@ export async function verify(root,previous) {
     if(old.hasDetailFile) assert(r.hasDetailFile,old.officeId);
   }
   const curated=await fs.readFile(new URL('../../src/data/curatedRtos.ts',import.meta.url),'utf8');
-  for(const [,id] of curated.matchAll(/code:\s*'([A-Z]{2}-\d+)'/g)) assert(byId.has(id),'Unmapped '+id);
+  for(const [,id] of curated.matchAll(/['"]?code['"]?:\s*['"]([A-Z]{2}-\d+)['"]/g)) assert(byId.has(id),'Unmapped '+id);
 }
