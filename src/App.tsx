@@ -60,13 +60,15 @@ function parseRouteHash(directory: RtoDirectoryEntry[], ytdYear: number, prevYea
   const yearParam = params.get('year');
   let timeframe: Timeframe | undefined;
   if (yearParam) {
-    if (yearParam === 'active') timeframe = 'active';
+    if (yearParam === 'prev') timeframe = 'prev';
+    else if (yearParam === 'active') timeframe = 'active';
     else if (yearParam === '5y' || yearParam === 'fiveYear') timeframe = 'fiveYear';
     else if (Number(yearParam) === ytdYear) timeframe = 'ytd';
     else if (Number(yearParam) === prevYear) timeframe = 'prev';
     else if (/^\d{4}$/.test(yearParam)) timeframe = `year:${Number(yearParam)}`;
   }
 
+  if (pathPart==='coverage') return { stateCode:null,rtoCode:null,invalidCode:null,tab:'sources' };
   // Handle #compare=KA-41,KA-05
   if (pathPart.toLowerCase().startsWith('compare=')) {
     const codes = pathPart
@@ -98,14 +100,13 @@ function parseRouteHash(directory: RtoDirectoryEntry[], ytdYear: number, prevYea
 }
 
 function buildHash(stateCode: string | null, rtoCode: string | null, metric: MapMetric, timeframe: Timeframe, compare: string[], activeTab: PanelTab): string {
-  if (activeTab === 'compare' && compare.length > 0) {
-    return `#compare=${compare.join(',')}`;
-  }
-  const base = rtoCode ? rtoCode : stateCode || '';
+  if (activeTab==='sources' && !stateCode) return '#coverage';
+  const base = activeTab==='compare' && compare.length ? 'compare='+compare.join(',') : rtoCode || stateCode || '';
   if (!base) return '';
   const qs = new URLSearchParams();
   if (metric !== 'total') qs.set('metric', metric);
-  if (timeframe === 'fiveYear') qs.set('year', '5y');
+  if (timeframe === 'prev') qs.set('year','prev');
+  else if (timeframe === 'fiveYear') qs.set('year', '5y');
   else if (timeframe === 'active') qs.set('year', 'active');
   else if (timeframe.startsWith('year:')) qs.set('year', timeframe.slice(5));
   const suffix = qs.toString();
@@ -201,9 +202,9 @@ export default function App() {
       setSelectedRtoCode(route.rtoCode);
       setInvalidUrlCode(route.invalidCode);
       if (route.metric) setMetric(route.metric);
-      if (route.timeframe) setTimeframe(route.timeframe);
+      setTimeframe(route.timeframe || 'ytd');
       if (route.compare) setCompareCodes(route.compare);
-      if (route.tab) setActiveTab(route.tab);
+      setActiveTab(route.tab || 'overview');
 
       // Non-blocking proxy health check (does NOT claim data is live!)
       if (ds.status.proxyUrl) {
@@ -240,9 +241,9 @@ export default function App() {
       setSelectedRtoCode(route.rtoCode);
       setInvalidUrlCode(route.invalidCode);
       if (route.metric) setMetric(route.metric);
-      if (route.timeframe) setTimeframe(route.timeframe);
+      setTimeframe(route.timeframe || 'ytd');
       if (route.compare) setCompareCodes(route.compare);
-      if (route.tab) setActiveTab(route.tab);
+      setActiveTab(route.tab || 'overview');
     };
     window.addEventListener('hashchange', onNav);
     return () => window.removeEventListener('hashchange', onNav);

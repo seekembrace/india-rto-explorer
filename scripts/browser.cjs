@@ -16,6 +16,14 @@ const assert = require('node:assert/strict');
         await page.locator('#universal-search').fill('KA1');
         await page.getByRole('option').first().waitFor({timeout:3000});
         assert.match(await page.getByRole('option').first().innerText(), /KA-01/);
+        if(width===390 || width===1920) {
+          await page.goto('http://localhost:4176/#coverage');
+          await page.getByLabel('Find state in coverage').fill('Karnataka');
+          await page.getByRole('button',{name:/Karnataka.*\d+ \/ \d+/}).first().waitFor({timeout:4000});
+          await page.goto('http://localhost:4176/#compare=KA-06,KA-07?year=5y');
+          await page.getByLabel('Comparison gaps').waitFor({timeout:4000});
+          await page.locator('table').getByText(/\d+\.\d+%/).first().waitFor({timeout:4000});
+        }
         if (width===1366 && colorScheme==='light') {
           const base='http://localhost:4176/';
           await page.goto(base+'#HP-01');

@@ -157,15 +157,22 @@ export function ComparisonView({
   };
 
   const periodLabel = getTimeframeLabel(timeframe, ytdYear, prevYear, fiveYearRange);
-  const maxActive = Math.max(...targets.map((t) => t.totalActive ?? 0), 1);
+  const maxPeriod = Math.max(...targets.map(t=>t.periodCount ?? 0),1);
+  const baseline=targets[0];
+  function shareGap(a:number|null,b:number|null) {
+    if(a===null || b===null) return 'n/a';
+    const delta=a-b;
+    return (delta>0?'+':'')+delta.toFixed(1)+' pp';
+  }
 
   const handleCsv = () => {
     downloadCsv(
       `vahan-comparison-${compareCodes.join('-')}.csv`,
-      ['Code', 'Name', 'Total_Active', `${ytdYear}_YTD`, `${prevYear}`, `${fiveYearRange[0]}-${fiveYearRange[1]}`, `EV_Share_${periodLabel}`, `2W_Share_${periodLabel}`],
+      ['Code', 'Name', periodLabel, 'Total_Active', `${ytdYear}_YTD`, `${prevYear}`, `${fiveYearRange[0]}-${fiveYearRange[1]}`, `EV_Share_${periodLabel}`, `2W_Share_${periodLabel}`],
       targets.map((t) => [
         t.code,
         t.label,
+        t.periodCount ?? 'Unavailable',
         t.totalActive ?? 'Unavailable',
         t.ytdCount ?? 'Unavailable',
         t.prevYearCount ?? 'Unavailable',
@@ -230,21 +237,34 @@ export function ComparisonView({
             </button>
           </div>
 
-          {/* Relative Active Vehicles Bar Chart */}
+          {/* Selected period */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {targets.map((t, idx) => (
               <div key={t.code}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, marginBottom: 2 }}>
                   <span><strong>{t.code}</strong> · {t.label}</span>
-                  <span className="tabular" style={{ fontWeight: 700 }}>{t.totalActive === null ? 'n/a' : formatCompactIN(t.totalActive)}</span>
+                  <span className="tabular" style={{ fontWeight: 700 }}>{t.periodCount === null ? 'n/a' : formatCompactIN(t.periodCount)}</span>
                 </div>
                 <div style={{ height: 8, background: 'var(--bg-subtle)', borderRadius: 99, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${t.totalActive ? Math.max(2, (t.totalActive / maxActive) * 100) : 0}%`, background: LINE_COLORS[idx % LINE_COLORS.length] }} />
+                  <div style={{ height: '100%', width: `${t.periodCount ? (t.periodCount / maxPeriod) * 100 : 0}%`, background: LINE_COLORS[idx % LINE_COLORS.length] }} />
                 </div>
               </div>
             ))}
           </div>
 
+          {targets.length>1 && <section className="panel-section" aria-label="Comparison gaps">
+            <h2 className="section-title">Compared with {baseline.code} · {periodLabel}</h2>
+            {targets.slice(1).map(t=>{
+              const delta=t.periodCount===null || baseline.periodCount===null ? null : t.periodCount-baseline.periodCount;
+              const relative=delta!==null && baseline.periodCount ? 100*delta/baseline.periodCount : null;
+              return <div key={t.code} style={{fontSize:12,lineHeight:1.6,marginTop:8}}>
+                <strong>{t.code}</strong> · {delta===null ? 'Count unavailable' : (delta>0?'+':'')+delta.toLocaleString('en-IN')+' vehicles'}
+                {relative!==null && ' ('+(relative>0?'+':'')+relative.toFixed(1)+'%)'}
+                <div>EV share {shareGap(t.evShare,baseline.evShare)} · 2W share {shareGap(t.twoWShare,baseline.twoWShare)}</div>
+              </div>;
+            })}
+            <small style={{color:'var(--text-muted)'}}>pp = percentage points. Figures may have different retrieval times.</small>
+          </section>}
           <div className="data-table-wrap">
             <table className="data-table">
               <thead>

@@ -81,6 +81,14 @@ try {
   assert.deepEqual((await read(updated,'states/KA')).offices,ka.offices);
   assert.deepEqual(await read(updated,'rtos/KA-41'),ka.details['KA-41']);
   await verify(updated,root);
+  execFileSync(process.execPath,['--import','./stub.mjs','scripts/sync_vahan.mjs','--daily'],{
+    cwd:sandbox,env:{...process.env,GITHUB_STEP_SUMMARY:''},timeout:45000,stdio:'pipe'
+  });
+  const daily=await current(output);
+  assert.notEqual(daily,updated);
+  await verify(daily,updated);
+  assert.deepEqual(await read(daily,'rtos/KA-41'),ka.details['KA-41']);
+  assert.equal((await read(daily,'manifest')).timestamps.directory,(await read(updated,'manifest')).timestamps.directory);
   const id='rtos/KA-41';
   const good=await read(root,id);
   for(const mutate of [

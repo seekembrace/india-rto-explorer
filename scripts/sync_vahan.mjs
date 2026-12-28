@@ -262,6 +262,9 @@ async function main() {
   const nowIso = new Date().toISOString();
   await fs.mkdir(checkpoint,{recursive:true});
   const previous = await current(OUT_DIR);
+  const oldManifest=await read(previous,'manifest');
+  const sameYear=oldManifest.ytdYear===CURRENT_YEAR;
+  const daily=process.argv.includes('--daily') && sameYear;
   const prevStatesMap = (await read(previous,'states')).states;
   const prior = new Map((await read(previous,'rtos')).rtos.map(row=>[row.officeId,row]));
   const rtoSummariesByState = Object.fromEntries(STATES.map(s=>[s.code,{}]));
@@ -297,13 +300,15 @@ async function main() {
       const [cs, bd, rawRtos] = await Promise.all([
         fetchCountAndSeries(apiCode, 0),
         fetchFullBreakdowns(apiCode, 0),
-        fetchJson(`/json_rtos?stateCode=${apiCode}`),
+        daily ? [...prior.values()].filter(r=>r.stateCode===st.code).map(r=>({rtoCode:r.vahanCode,rtoName:r.rawName}))
+          : fetchJson(`/json_rtos?stateCode=${apiCode}`),
       ]);
 
       if (!cs.totalActive || cs.totalActive <= 0) {
         throw new Error('Zero/invalid state total');
       }
 
+      checks({...cs,...bd,ytdYear:CURRENT_YEAR,prevYear:PREV_YEAR,fiveYearRange:[CURRENT_YEAR-4,CURRENT_YEAR]},CURRENT_YEAR,st.code,true);
       const cleanedRtos = [];
       const seenNums = new Set();
       if (Array.isArray(rawRtos)) {
@@ -371,7 +376,32 @@ async function main() {
 
   if (Object.keys(statesOut).length !== STATES.length) throw Error('Incomplete national dataset');
   {
-    const eligible = allDirectory.filter((r) => !retained.has(r.stateCode) && r.kind !== 'fitness' && r.kind !== 'checkpost');
+    const carried=new Set();
+    // Reuse whole office records. Re-fetch a bounded group of detailed profiles
+    // in oldest-first order and rotate through offices without breakdowns.
+    const offset=oldManifest.batchOffset || 0;
+    const next=new Set();
+    if(sameYear) {
+      const pool=[...prior.values()].filter(r=>r.dataStatus==='verified' && !r.hasDetailFile && !retained.has(r.stateCode))
+        .sort((a,b)=>a.officeId.localeCompare(b.officeId));
+      for(let i=0;i<Math.min(20,pool.length);i++) next.add(pool[(offset+i)%pool.length].officeId);
+      const previousOffices={};
+      for(const st of STATES) previousOffices[st.code]=(await read(previous,'states/'+st.code)).offices;
+      const oldest=[...prior.values()].filter(r=>r.hasDetailFile && !retained.has(r.stateCode))
+        .sort((a,b)=>previousOffices[a.stateCode][a.officeId].fetchedAt.localeCompare(previousOffices[b.stateCode][b.officeId].fetchedAt));
+      for(const r of oldest.slice(0,daily?20:120)) next.add(r.officeId);
+      for(const row of allDirectory) {
+        if(retained.has(row.stateCode) || next.has(row.officeId)) continue;
+        const old=prior.get(row.officeId);
+        if(!old || (!daily && !old.hasDetailFile)) continue;
+        if(!daily && old.rawName!==row.rawName) continue;
+        Object.assign(row,old);
+        carried.add(row.officeId);
+        if(old.dataStatus==='verified') rtoSummariesByState[row.stateCode][row.officeId]=previousOffices[row.stateCode][row.officeId];
+        if(old.hasDetailFile) deepRtoPayloads[row.officeId]=await read(previous,'rtos/'+row.officeId);
+      }
+    }
+    const eligible = allDirectory.filter((r) => !carried.has(r.officeId) && !retained.has(r.stateCode) && r.kind !== 'fitness' && r.kind !== 'checkpost');
     console.log(`\nFetching verified counts & annual series for ${eligible.length} eligible offices...`);
 
     let done = 0;
@@ -427,12 +457,13 @@ async function main() {
     }
 
     // Stage 3: Fetch complete multi-year (2022-2026 + Active Fleet) fuel & class JSON for flagship offices
-    const deepTargets = allDirectory.filter((r) => !retained.has(r.stateCode) && (DEEP_RTO_CODES.has(r.officeId) || prior.get(r.officeId)?.hasDetailFile) && r.dataStatus === 'verified');
+    const deepTargets = allDirectory.filter((r) => !carried.has(r.officeId) && !retained.has(r.stateCode) && (next.has(r.officeId) || DEEP_RTO_CODES.has(r.officeId) || prior.get(r.officeId)?.hasDetailFile) && r.dataStatus === 'verified');
     console.log(`\nFetching full 5Y + Active Fleet fuel/class breakdowns for ${deepTargets.length} flagship RTOs...`);
     await runPool(deepTargets, 4, async (entry) => {
       try {
         const bd = await fetchFullBreakdowns(entry.upstreamStateCode, entry.vahanCode);
         const base = rtoSummariesByState[entry.stateCode][entry.officeId];
+        checks({...base,...bd},CURRENT_YEAR,entry.officeId,true);
         deepRtoPayloads[entry.officeId] = {
           ...base,
           ...bd,
@@ -553,6 +584,7 @@ async function main() {
   const manifest = {
     schemaVersion: '2.0.0',
     version: nowIso,
+    batchOffset: (oldManifest.batchOffset || 0)+20,
     source: 'parivahan-snapshot',
     sourceLabel: 'MoRTH Parivahan Analytics (Vahan)',
     sourceUrl: 'https://analytics.parivahan.gov.in/analytics/publicdashboard/vahan',
@@ -563,7 +595,7 @@ async function main() {
     timestamps: {
       national: nowIso,
       states: nowIso,
-      directory: nowIso,
+      directory: daily ? oldManifest.timestamps.directory : nowIso,
       rtos: nowIso,
     },
     staleStates,
@@ -584,7 +616,7 @@ async function main() {
   await fs.writeFile(path.join(tmpDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
   await fs.writeFile(path.join(tmpDir, 'national.json'), JSON.stringify(national, null, 2));
   await fs.writeFile(path.join(tmpDir, 'states.json'), JSON.stringify({ fetchedAt: nowIso, states: statesOut }, null, 2));
-  await fs.writeFile(path.join(tmpDir, 'rtos.json'), JSON.stringify({ fetchedAt: nowIso, count: allDirectory.length, rtos: allDirectory }));
+  await fs.writeFile(path.join(tmpDir, 'rtos.json'), JSON.stringify({ fetchedAt: manifest.timestamps.directory, count: allDirectory.length, rtos: allDirectory }));
   await fs.writeFile(path.join(tmpDir, 'coverage.json'), JSON.stringify(coverage, null, 2));
 
   for (const st of STATES) {
