@@ -1,25 +1,30 @@
 /**
- * Cloudflare Worker CORS Proxy for MoRTH Parivahan Analytics
+ * Hardened Cloudflare Worker CORS Proxy for MoRTH Parivahan Analytics (V2.0)
  *
- * Allows the GitHub Pages frontend to fetch live official Vahan Analytics data
- * without hitting Parivahan's Cross-Origin-Resource-Policy: same-origin header.
- *
- * Endpoints:
- *   GET /health
- *   GET /api/rtos?stateCode=KA
- *   GET /api/count?stateCode=KA&rtoCode=0
- *   GET /api/series?stateCode=KA&rtoCode=0
- *   GET /api/breakdown?stateCode=KA&rtoCode=0&year=2026
- *   GET /api/state-summary?stateCode=KA&rtoCode=41&year=2026
- *
- * Optional query param:
- *   &refresh=1  -> bypasses edge cache for manual Refresh
+ * Features:
+ *   - Strict endpoint & parameter allowlisting (OR/TG upstream mapping)
+ *   - In-flight request deduplication (prevents upstream thundering herd)
+ *   - Timeout + single controlled retry
+ *   - Upstream JSON shape validation
+ *   - Safe error responses (never leaks stack traces or internal URLs)
+ *   - Edge caching with optional ?refresh=1 bypass
  */
 
 const UPSTREAM = 'https://analytics.parivahan.gov.in/analytics';
+const inFlight = new Map();
 
-const COMMON_PARAMS = (stateCode, rtoCode, year, timePeriod) => {
-  const sp = new URLSearchParams({
+const VALID_STATE = /^[A-Z]{2}$/;
+const VALID_RTO = /^\d{1,4}$/;
+const VALID_YEAR = /^20\d{2}$/;
+
+const ALLOWED_STATES = new Set([
+  'AN', 'AP', 'AR', 'AS', 'BR', 'CG', 'CH', 'DD', 'DL', 'GA', 'GJ', 'HP', 'HR',
+  'JH', 'JK', 'KA', 'KL', 'LA', 'LD', 'MH', 'ML', 'MN', 'MP', 'MZ', 'NL', 'OR',
+  'PB', 'PY', 'RJ', 'SK', 'TN', 'TR', 'TG', 'UK', 'UP', 'WB',
+]);
+
+function commonParams(stateCode, rtoCode, year, timePeriod) {
+  return new URLSearchParams({
     stateCode,
     rtoCode: String(rtoCode),
     toYear: String(year),
@@ -42,64 +47,74 @@ const COMMON_PARAMS = (stateCode, rtoCode, year, timePeriod) => {
     archiveTypePA: '',
     archiveTypeTA: '',
     archiveTypeNA: '',
-  });
-  return sp.toString();
-};
-
-const VALID_STATE = /^[A-Z]{2}$/;
-const VALID_RTO = /^\d{1,4}$/;
-const VALID_YEAR = /^20\d{2}$/;
+  }).toString();
+}
 
 function corsHeaders(env, origin) {
-  const allowed = env.ALLOWED_ORIGIN || '*';
+  const allowed = (env.ALLOWED_ORIGIN || '*').split(',').map((s) => s.trim());
   const allowOrigin =
-    allowed === '*' ? '*' : origin === allowed ? origin : allowed;
+    allowed.includes('*') ? '*' : allowed.includes(origin) ? origin : allowed[0] || '*';
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
   };
 }
 
 function jsonResponse(body, status, env, origin, cacheSeconds = 0) {
   const headers = {
     'Content-Type': 'application/json; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
     ...corsHeaders(env, origin),
   };
-  if (cacheSeconds > 0 && status === 200) {
-    headers['Cache-Control'] = `public, s-maxage=${cacheSeconds}, max-age=${Math.min(cacheSeconds, 300)}`;
-  } else {
-    headers['Cache-Control'] = 'no-store';
-  }
+  headers['Cache-Control'] =
+    cacheSeconds > 0 && status === 200
+      ? `public, s-maxage=${cacheSeconds}, max-age=${Math.min(cacheSeconds, 300)}`
+      : 'no-store';
   return new Response(JSON.stringify(body), { status, headers });
 }
 
 function parseIndianNumber(raw) {
-  if (typeof raw === 'number') return raw;
+  if (typeof raw === 'number' && Number.isFinite(raw)) return Math.round(raw);
   if (typeof raw !== 'string') return 0;
   const cleaned = raw.replace(/[^0-9]/g, '');
   return cleaned ? Number(cleaned) : 0;
 }
 
-async function fetchUpstream(path, timeoutMs = 12000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(`${UPSTREAM}${path}`, {
-      signal: controller.signal,
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': 'India-RTO-Explorer/1.0 (https://github.com/seekembrace/india-rto-explorer)',
-      },
-    });
-    if (!res.ok) {
-      throw new Error(`Upstream HTTP ${res.status}`);
+async function fetchUpstream(path, timeoutMs = 10000) {
+  if (inFlight.has(path)) return inFlight.get(path);
+
+  const task = (async () => {
+    for (let attempt = 0; attempt <= 1; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(`${UPSTREAM}${path}`, {
+          signal: controller.signal,
+          headers: {
+            Accept: 'application/json',
+            'User-Agent': 'VahanAtlas-Proxy/2.0',
+          },
+        });
+        if (!res.ok) throw new Error(`HTTP_${res.status}`);
+        const text = await res.text();
+        if (!text || text.trim().startsWith('<')) throw new Error('NON_JSON');
+        return JSON.parse(text);
+      } catch (err) {
+        if (attempt === 1) throw err;
+        await new Promise((r) => setTimeout(r, 300));
+      } finally {
+        clearTimeout(timer);
+      }
     }
-    return await res.json();
-  } finally {
-    clearTimeout(timer);
-  }
+  })().finally(() => {
+    inFlight.delete(path);
+  });
+
+  inFlight.set(path, task);
+  return task;
 }
 
 export default {
@@ -116,12 +131,7 @@ export default {
 
     if (url.pathname === '/health') {
       return jsonResponse(
-        {
-          ok: true,
-          service: 'india-rto-explorer-proxy',
-          upstream: UPSTREAM,
-          checkedAt: new Date().toISOString(),
-        },
+        { ok: true, service: 'vahan-atlas-proxy', version: '2.0.0', checkedAt: new Date().toISOString() },
         200,
         env,
         origin,
@@ -131,12 +141,10 @@ export default {
 
     const bypassCache = url.searchParams.get('refresh') === '1';
     const cache = caches.default;
-    const cacheKey = new Request(`${url.origin}${url.pathname}?${(() => {
-      const p = new URLSearchParams(url.searchParams);
-      p.delete('refresh');
-      p.sort();
-      return p.toString();
-    })()}`, { method: 'GET' });
+    const normalizedParams = new URLSearchParams(url.searchParams);
+    normalizedParams.delete('refresh');
+    normalizedParams.sort();
+    const cacheKey = new Request(`${url.origin}${url.pathname}?${normalizedParams.toString()}`, { method: 'GET' });
 
     if (!bypassCache) {
       const hit = await cache.match(cacheKey);
@@ -151,14 +159,13 @@ export default {
     const rawStateCode = (url.searchParams.get('stateCode') || '').toUpperCase();
     const stateCode = rawStateCode === 'OD' ? 'OR' : rawStateCode === 'TS' ? 'TG' : rawStateCode;
     const rtoCode = url.searchParams.get('rtoCode') || '0';
-    const currentYear = String(new Date().getFullYear());
-    const year = url.searchParams.get('year') || currentYear;
+    const year = url.searchParams.get('year') || String(new Date().getFullYear());
 
-    if (!VALID_STATE.test(stateCode)) {
-      return jsonResponse({ error: 'Invalid stateCode (expected 2 uppercase letters)' }, 400, env, origin);
+    if (!VALID_STATE.test(stateCode) || !ALLOWED_STATES.has(stateCode)) {
+      return jsonResponse({ error: 'Invalid state code' }, 400, env, origin);
     }
     if (!VALID_RTO.test(rtoCode)) {
-      return jsonResponse({ error: 'Invalid rtoCode (expected integer)' }, 400, env, origin);
+      return jsonResponse({ error: 'Invalid RTO identifier' }, 400, env, origin);
     }
     if (!VALID_YEAR.test(year)) {
       return jsonResponse({ error: 'Invalid year' }, 400, env, origin);
@@ -166,92 +173,46 @@ export default {
 
     try {
       let payload;
-      let ttl = 1800; // 30 min default
+      let ttl = 1800;
 
       if (url.pathname === '/api/rtos') {
         const data = await fetchUpstream(`/json_rtos?stateCode=${stateCode}`);
+        if (!Array.isArray(data)) throw new Error('BAD_SCHEMA');
         payload = { source: 'parivahan-live', fetchedAt: new Date().toISOString(), stateCode, rtos: data };
         ttl = 86400;
       } else if (url.pathname === '/api/count') {
         const q = `stateCode=${stateCode}&rtoCode=${rtoCode}&toYear=${year}&fromYear=${year}&timePeriod=2&fitnessCheck=0&vehicleType=&archiveTypeAC=ACTIVE_COMPLIANT&archiveTypeANC=ACTIVE_NON_COMPLIANT&archiveTypePA=&archiveTypeTA=&archiveTypeNA=&viewModes=registration`;
         const data = await fetchUpstream(`/publicdashboard/vahan/registration/dashboardcount?${q}`);
-        payload = {
-          source: 'parivahan-live',
-          fetchedAt: new Date().toISOString(),
-          stateCode,
-          rtoCode: Number(rtoCode),
-          total: parseIndianNumber(data?.totalTransactions),
-          raw: data?.totalTransactions ?? null,
-        };
-      } else if (url.pathname === '/api/series') {
-        const data = await fetchUpstream(`/publicdashboard/vahandashboard/durationWiseRegistrationTable?${COMMON_PARAMS(stateCode, rtoCode, year, 2)}`);
-        payload = {
-          source: 'parivahan-live',
-          fetchedAt: new Date().toISOString(),
-          stateCode,
-          rtoCode: Number(rtoCode),
-          series: Array.isArray(data)
-            ? data.map((row) => ({ year: row.year, count: row.registeredVehicleCount })).sort((a, b) => a.year - b.year)
-            : [],
-        };
-      } else if (url.pathname === '/api/breakdown') {
-        const q = COMMON_PARAMS(stateCode, rtoCode, year, 0);
-        const [fuel, cls] = await Promise.all([
-          fetchUpstream(`/publicdashboard/vahandashboard/fueltypedonutchart?${q}`),
-          fetchUpstream(`/publicdashboard/vahandashboard/classdistribution?${q}`),
-        ]);
-        payload = {
-          source: 'parivahan-live',
-          fetchedAt: new Date().toISOString(),
-          stateCode,
-          rtoCode: Number(rtoCode),
-          year: Number(year),
-          fuel,
-          vehicleClass: cls,
-        };
+        const total = parseIndianNumber(data?.totalTransactions);
+        if (!total || total < 0) throw new Error('BAD_SCHEMA');
+        payload = { source: 'parivahan-live', fetchedAt: new Date().toISOString(), stateCode, rtoCode: Number(rtoCode), total };
       } else if (url.pathname === '/api/state-summary') {
         const qCount = `stateCode=${stateCode}&rtoCode=${rtoCode}&toYear=${year}&fromYear=${year}&timePeriod=2&fitnessCheck=0&vehicleType=&archiveTypeAC=ACTIVE_COMPLIANT&archiveTypeANC=ACTIVE_NON_COMPLIANT&archiveTypePA=&archiveTypeTA=&archiveTypeNA=&viewModes=registration`;
-        const qSeries = COMMON_PARAMS(stateCode, rtoCode, year, 2);
-        const qYear = COMMON_PARAMS(stateCode, rtoCode, year, 0);
-        const [countRes, seriesRes, fuelRes, classRes] = await Promise.all([
+        const [countRes, seriesRes] = await Promise.all([
           fetchUpstream(`/publicdashboard/vahan/registration/dashboardcount?${qCount}`),
-          fetchUpstream(`/publicdashboard/vahandashboard/durationWiseRegistrationTable?${qSeries}`),
-          fetchUpstream(`/publicdashboard/vahandashboard/fueltypedonutchart?${qYear}`),
-          fetchUpstream(`/publicdashboard/vahandashboard/classdistribution?${qYear}`),
+          fetchUpstream(`/publicdashboard/vahandashboard/durationWiseRegistrationTable?${commonParams(stateCode, rtoCode, year, 2)}`),
         ]);
+        const total = parseIndianNumber(countRes?.totalTransactions);
+        if (!Array.isArray(seriesRes)) throw new Error('BAD_SCHEMA');
         payload = {
           source: 'parivahan-live',
           fetchedAt: new Date().toISOString(),
           stateCode,
           rtoCode: Number(rtoCode),
           year: Number(year),
-          total: parseIndianNumber(countRes?.totalTransactions),
-          series: Array.isArray(seriesRes)
-            ? seriesRes.map((r) => ({ year: r.year, count: r.registeredVehicleCount })).sort((a, b) => a.year - b.year)
-            : [],
-          fuel: fuelRes,
-          vehicleClass: classRes,
+          total,
+          series: seriesRes.map((r) => ({ year: Number(r.year), count: Number(r.registeredVehicleCount || 0) })).sort((a, b) => a.year - b.year),
         };
       } else {
-        return jsonResponse({ error: 'Not found' }, 404, env, origin);
+        return jsonResponse({ error: 'Endpoint not found' }, 404, env, origin);
       }
 
       const response = jsonResponse(payload, 200, env, origin, ttl);
       response.headers.set('X-Cache', 'MISS');
       ctx.waitUntil(cache.put(cacheKey, response.clone()));
       return response;
-    } catch (err) {
-      return jsonResponse(
-        {
-          error: 'Parivahan upstream unreachable',
-          detail: err instanceof Error ? err.message : String(err),
-          upstream: UPSTREAM,
-        },
-        502,
-        env,
-        origin,
-        0,
-      );
+    } catch {
+      return jsonResponse({ error: 'Upstream data source temporarily unavailable' }, 502, env, origin, 0);
     }
   },
 };

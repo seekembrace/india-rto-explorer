@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import { parseRtoInput } from '../utils/rtoCodes';
+import {
+  getBreakdownForTimeframe,
+  getCountForTimeframe,
+  getEvShare,
+  getTimeframeLabel,
+  getTwoWheelerShare,
+} from '../utils/calculations';
+import { searchDirectory } from '../services/searchService';
+import type { RtoDirectoryEntry } from '../types';
+
+const SAMPLE_RTOS: RtoDirectoryEntry[] = [
+  {
+    officeId: 'KA-01', plateCode: 'KA-01', vahanCode: 1, stateCode: 'KA', upstreamStateCode: 'KA',
+    name: 'Bengaluru Central RTO', rawName: 'BENGALURU CENTRAL RTO - KA1', kind: 'rto',
+    aliases: [], dataStatus: 'verified', statusReason: 'ok',
+    totalActive: 954550, ytdCount: 137446, prevYearCount: 120000, fiveYearCount: 500000, hasDetailFile: true,
+  },
+  {
+    officeId: 'KA-10', plateCode: 'KA-10', vahanCode: 10, stateCode: 'KA', upstreamStateCode: 'KA',
+    name: 'Chamarajanagar RTO', rawName: 'CHAMARAJANAGAR RTO - KA10', kind: 'rto',
+    aliases: [], dataStatus: 'verified', statusReason: 'ok',
+    totalActive: 200000, ytdCount: 20000, prevYearCount: 18000, fiveYearCount: 90000, hasDetailFile: false,
+  },
+  {
+    officeId: 'KA-41', plateCode: 'KA-41', vahanCode: 41, stateCode: 'KA', upstreamStateCode: 'KA',
+    name: 'Jnanabharathi RTO', rawName: 'JNANABHARATHI RTO - KA41', kind: 'rto',
+    aliases: [], dataStatus: 'verified', statusReason: 'ok',
+    totalActive: 385117, ytdCount: 40489, prevYearCount: 35000, fiveYearCount: 170000, hasDetailFile: true,
+  },
+  {
+    officeId: 'GA-07', plateCode: 'GA-07', vahanCode: 7, stateCode: 'GA', upstreamStateCode: 'GA',
+    name: 'Panaji RTO', rawName: 'PANAJI RTO - GA7', kind: 'rto',
+    aliases: ['GA-01'], dataStatus: 'verified', statusReason: 'ok',
+    totalActive: 137680, ytdCount: 12000, prevYearCount: 11000, fiveYearCount: 55000, hasDetailFile: true,
+  },
+  {
+    officeId: 'OD-02', plateCode: 'OD-02', vahanCode: 2, stateCode: 'OD', upstreamStateCode: 'OR',
+    name: 'Bhubaneswar-I RTO', rawName: 'BHUBANESWAR-I RTO - OR2', kind: 'rto',
+    aliases: ['OR-02'], dataStatus: 'verified', statusReason: 'ok',
+    totalActive: 875768, ytdCount: 112795, prevYearCount: 98000, fiveYearCount: 450000, hasDetailFile: true,
+  },
+  {
+    officeId: 'TS-09', plateCode: 'TS-09', vahanCode: 9, stateCode: 'TS', upstreamStateCode: 'TG',
+    name: 'RTA Khairatabad', rawName: 'RTA KHAIRATABAD - TG9', kind: 'rto',
+    aliases: ['TG-09'], dataStatus: 'verified', statusReason: 'ok',
+    totalActive: 563426, ytdCount: 65531, prevYearCount: 60000, fiveYearCount: 280000, hasDetailFile: true,
+  },
+];
+
+describe('parseRtoInput & alias normalisation', () => {
+  it('normalises standard code variations', () => {
+    expect(parseRtoInput('KA41').officeId).toBe('KA-41');
+    expect(parseRtoInput('KA 41').officeId).toBe('KA-41');
+    expect(parseRtoInput('ka-41').officeId).toBe('KA-41');
+    expect(parseRtoInput('KA1').officeId).toBe('KA-01');
+    expect(parseRtoInput('KA 001').officeId).toBe('KA-01');
+  });
+
+  it('extracts prefix locally from full plate and discards vehicle suffix', () => {
+    const res = parseRtoInput('KA41AB1234');
+    expect(res.officeId).toBe('KA-41');
+    expect(res.extractedFromFullPlate).toBe(true);
+    expect(res.text).toBe('KA-41');
+  });
+
+  it('resolves verified state and office aliases', () => {
+    expect(parseRtoInput('OR-02').officeId).toBe('OD-02');
+    expect(parseRtoInput('TG-09').officeId).toBe('TS-09');
+    expect(parseRtoInput('GA-01').officeId).toBe('GA-07');
+  });
+
+  it('identifies Bharat (BH) series queries', () => {
+    expect(parseRtoInput('BH series').kind).toBe('bh_series');
+    expect(parseRtoInput('22BH1234AA').kind).toBe('bh_series');
+  });
+});
+
+describe('Universal search ranking', () => {
+  it('ranks KA-01 first for KA1 instead of KA-10', () => {
+    const hits = searchDirectory('KA1', SAMPLE_RTOS);
+    expect(hits[0]?.code).toBe('KA-01');
+  });
+
+  it('returns KA-41 for Jnanabharathi and KA41', () => {
+    expect(searchDirectory('KA41', SAMPLE_RTOS)[0]?.code).toBe('KA-41');
+    expect(searchDirectory('Jnanabharathi', SAMPLE_RTOS)[0]?.code).toBe('KA-41');
+  });
+
+  it('resolves Bangalore to Bengaluru offices and Panaji to GA-07 without duplicate GA-01', () => {
+    const blr = searchDirectory('Bangalore', SAMPLE_RTOS);
+    expect(blr.some((x) => x.code === 'KA-41')).toBe(true);
+    const panaji = searchDirectory('Panaji', SAMPLE_RTOS);
+    expect(panaji[0]?.code).toBe('GA-07');
+    expect(panaji.some((x) => x.code === 'GA-01')).toBe(false);
+  });
+
+  it('returns BH Series guidance item', () => {
+    const bh = searchDirectory('BH series', SAMPLE_RTOS);
+    expect(bh[0]?.group).toBe('info');
+    expect(bh[0]?.code).toBe('BH');
+  });
+});
+
+describe('Timeframe consistency & null safety', () => {
+  const sampleFuel = {
+    ytd: { petrol: 70, diesel: 10, electric: 20, cngLpg: 0, hybrid: 0, other: 0 },
+    prev: { petrol: 80, diesel: 10, electric: 10, cngLpg: 0, hybrid: 0, other: 0 },
+    fiveYear: { petrol: 75, diesel: 10, electric: 15, cngLpg: 0, hybrid: 0, other: 0 },
+    active: null,
+  };
+
+  it('returns distinct period data and null when unavailable (never substitutes another year)', () => {
+    expect(getEvShare(getBreakdownForTimeframe(sampleFuel, undefined, 'ytd'))).toBeCloseTo(20);
+    expect(getEvShare(getBreakdownForTimeframe(sampleFuel, undefined, 'prev'))).toBeCloseTo(10);
+    expect(getEvShare(getBreakdownForTimeframe(sampleFuel, undefined, 'fiveYear'))).toBeCloseTo(15);
+    expect(getEvShare(getBreakdownForTimeframe(sampleFuel, undefined, 'active'))).toBeNull();
+    expect(getTwoWheelerShare(null)).toBeNull();
+  });
+
+  it('handles January rollover dynamic labels', () => {
+    expect(getTimeframeLabel('ytd', 2027, 2026, [2023, 2027])).toBe('2027 YTD');
+    expect(getTimeframeLabel('prev', 2027, 2026, [2023, 2027])).toBe('2026');
+    expect(getTimeframeLabel('fiveYear', 2027, 2026, [2023, 2027])).toBe('2023 to 2027 YTD');
+    expect(getTimeframeLabel('active', 2027, 2026, [2023, 2027])).toBe('Total Active Vehicles');
+  });
+
+  it('returns period counts accurately including custom year', () => {
+    const scope = {
+      totalActive: 1000,
+      ytdCount: 100,
+      prevYearCount: 90,
+      fiveYearCount: 450,
+      series: [{ year: 2024, count: 80 }],
+    };
+    expect(getCountForTimeframe(scope, 'active')).toBe(1000);
+    expect(getCountForTimeframe(scope, 'fiveYear')).toBe(450);
+    expect(getCountForTimeframe(scope, 'year:2024')).toBe(80);
+    expect(getCountForTimeframe(scope, 'year:2020')).toBeNull();
+  });
+});

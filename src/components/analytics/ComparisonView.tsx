@@ -1,0 +1,305 @@
+import { useEffect, useState } from 'react';
+import { Plus, X, Download } from 'lucide-react';
+import type { RtoDetailPayload, RtoDirectoryEntry, StateRecord, Timeframe } from '../../types';
+import {
+  downloadCsv,
+  getBreakdownForTimeframe,
+  getCountForTimeframe,
+  getEvShare,
+  getTimeframeLabel,
+  getTwoWheelerShare,
+} from '../../utils/calculations';
+import { formatCompactIN, formatExactIN } from '../../utils/format';
+import { loadRtoDetail } from '../../services/dataClient';
+import { parseRtoInput } from '../../utils/rtoCodes';
+
+interface CompareTarget {
+  code: string;
+  label: string;
+  totalActive: number;
+  periodCount: number | null;
+  evShare: number | null;
+  twoWShare: number | null;
+  ytdCount: number;
+  prevYearCount: number;
+  fiveYearCount: number;
+}
+
+interface ComparisonViewProps {
+  compareCodes: string[];
+  states: Record<string, StateRecord>;
+  directory: RtoDirectoryEntry[];
+  timeframe: Timeframe;
+  ytdYear: number;
+  prevYear: number;
+  fiveYearRange: [number, number];
+  onUpdateCompare: (codes: string[]) => void;
+}
+
+const LINE_COLORS = ['#0f766e', '#c2410c', '#1d4ed8', '#be123c', '#b45309'];
+
+export function ComparisonView({
+  compareCodes,
+  states,
+  directory,
+  timeframe,
+  ytdYear,
+  prevYear,
+  fiveYearRange,
+  onUpdateCompare,
+}: ComparisonViewProps) {
+  const [input, setInput] = useState('');
+  const [error, setError] = useState('');
+  const [detailsMap, setDetailsMap] = useState<Record<string, RtoDetailPayload>>({});
+
+  useEffect(() => {
+    let active = true;
+    const needed = compareCodes.filter((c) => c.includes('-') && !detailsMap[c]);
+    if (!needed.length) return;
+    Promise.all(
+      needed.map(async (code) => {
+        const entry = directory.find((r) => r.officeId === code);
+        if (!entry) return null;
+        const det = await loadRtoDetail(code, entry.hasDetailFile);
+        return det ? ([code, det] as const) : null;
+      }),
+    ).then((pairs) => {
+      if (!active) return;
+      const next: Record<string, RtoDetailPayload> = {};
+      for (const p of pairs) {
+        if (p) next[p[0]] = p[1];
+      }
+      if (Object.keys(next).length) {
+        setDetailsMap((prev) => ({ ...prev, ...next }));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [compareCodes, directory, detailsMap]);
+
+  const targets: CompareTarget[] = compareCodes
+    .map((code): CompareTarget | null => {
+      if (states[code]) {
+        const st = states[code];
+        const fuel = getBreakdownForTimeframe(st.fuel, st.fuelByYear, timeframe);
+        const cls = getBreakdownForTimeframe(st.vehicleClass, st.classByYear, timeframe);
+        return {
+          code: st.code,
+          label: st.name,
+          totalActive: st.totalActive,
+          periodCount: getCountForTimeframe(st, timeframe),
+          evShare: getEvShare(fuel),
+          twoWShare: getTwoWheelerShare(cls),
+          ytdCount: st.ytdCount,
+          prevYearCount: st.prevYearCount,
+          fiveYearCount: st.fiveYearCount,
+        };
+      }
+      const det = detailsMap[code];
+      const entry = directory.find((r) => r.officeId === code);
+      if (det) {
+        const fuel = getBreakdownForTimeframe(det.fuel, det.fuelByYear, timeframe);
+        const cls = getBreakdownForTimeframe(det.vehicleClass, det.classByYear, timeframe);
+        return {
+          code: det.officeId,
+          label: det.name,
+          totalActive: det.totalActive,
+          periodCount: getCountForTimeframe(det, timeframe),
+          evShare: getEvShare(fuel),
+          twoWShare: getTwoWheelerShare(cls),
+          ytdCount: det.ytdCount,
+          prevYearCount: det.prevYearCount,
+          fiveYearCount: det.fiveYearCount,
+        };
+      }
+      if (entry) {
+        return {
+          code: entry.officeId,
+          label: entry.totalActive !== null ? entry.name : `${entry.name} (${entry.dataStatus.replace(/_/g, ' ')})`,
+          totalActive: entry.totalActive ?? 0,
+          periodCount:
+            entry.totalActive === null
+              ? null
+              : timeframe === 'active'
+                ? entry.totalActive
+                : timeframe === 'ytd'
+                  ? entry.ytdCount
+                  : timeframe === 'prev'
+                    ? entry.prevYearCount
+                    : timeframe === 'fiveYear'
+                      ? entry.fiveYearCount
+                      : null,
+          evShare: null,
+          twoWShare: null,
+          ytdCount: entry.ytdCount ?? 0,
+          prevYearCount: entry.prevYearCount ?? 0,
+          fiveYearCount: entry.fiveYearCount ?? 0,
+        };
+      }
+      return null;
+    })
+    .filter((x): x is CompareTarget => x !== null);
+
+  const handleAdd = () => {
+    setError('');
+    if (compareCodes.length >= 5) {
+      setError('Maximum 5 locations can be compared at once.');
+      return;
+    }
+    const raw = input.trim().toUpperCase();
+    if (!raw) return;
+    if (states[raw]) {
+      if (!compareCodes.includes(raw)) onUpdateCompare([...compareCodes, raw]);
+      setInput('');
+      return;
+    }
+    const parsed = parseRtoInput(raw);
+    if (parsed.officeId && directory.some((r) => r.officeId === parsed.officeId)) {
+      if (!compareCodes.includes(parsed.officeId)) onUpdateCompare([...compareCodes, parsed.officeId]);
+      setInput('');
+      return;
+    }
+    setError('Enter a valid state code (e.g. KA, MH) or RTO code (e.g. KA-41, KA-05).');
+  };
+
+  const periodLabel = getTimeframeLabel(timeframe, ytdYear, prevYear, fiveYearRange);
+  const maxActive = Math.max(...targets.map((t) => t.totalActive), 1);
+
+  const handleCsv = () => {
+    downloadCsv(
+      `vahan-comparison-${compareCodes.join('-')}.csv`,
+      ['Code', 'Name', 'Total_Active', `${ytdYear}_YTD`, `${prevYear}`, `${fiveYearRange[0]}-${fiveYearRange[1]}`, `EV_Share_${periodLabel}`, `2W_Share_${periodLabel}`],
+      targets.map((t) => [
+        t.code,
+        t.label,
+        t.totalActive,
+        t.ytdCount,
+        t.prevYearCount,
+        t.fiveYearCount,
+        t.evShare !== null ? `${t.evShare.toFixed(1)}%` : 'Unavailable',
+        t.twoWShare !== null ? `${t.twoWShare.toFixed(1)}%` : 'Unavailable',
+      ]),
+    );
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', gap: 6 }}>
+        <input
+          type="text"
+          className="search-input"
+          style={{ height: 34, padding: '0 10px', fontSize: 12.5 }}
+          placeholder="Add state or RTO (e.g. KA-05, MH-12, TN)…"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              handleAdd();
+            }
+          }}
+        />
+        <button type="button" className="icon-btn" style={{ height: 34, padding: '0 10px' }} onClick={handleAdd}>
+          <Plus size={14} /> Add
+        </button>
+      </div>
+      {error && <div style={{ fontSize: 11.5, color: '#dc2626' }}>{error}</div>}
+
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {compareCodes.map((c, idx) => (
+          <span key={c} className="plate-badge" style={{ gap: 5, padding: '3px 8px', borderColor: LINE_COLORS[idx % LINE_COLORS.length] }}>
+            <span style={{ width: 7, height: 7, borderRadius: 99, background: LINE_COLORS[idx % LINE_COLORS.length] }} />
+            {c}
+            <button
+              type="button"
+              onClick={() => onUpdateCompare(compareCodes.filter((x) => x !== c))}
+              style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-muted)', display: 'inline-flex' }}
+              aria-label={`Remove ${c}`}
+            >
+              <X size={11} />
+            </button>
+          </span>
+        ))}
+        {targets.length === 0 && (
+          <div className="empty-state" style={{ width: '100%' }}>
+            Add 2 to 5 states or RTO codes above to compare registrations, EV share, and vehicle class mix. Try <code>KA-41</code> and <code>KA-05</code> or <code>KA</code> and <code>MH</code>.
+          </div>
+        )}
+      </div>
+
+      {targets.length > 0 && (
+        <>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Period: <strong>{periodLabel}</strong></span>
+            <button type="button" className="icon-btn" style={{ height: 26, fontSize: 10.5, padding: '0 8px' }} onClick={handleCsv}>
+              <Download size={11} /> CSV
+            </button>
+          </div>
+
+          {/* Relative Active Vehicles Bar Chart */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {targets.map((t, idx) => (
+              <div key={t.code}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, marginBottom: 2 }}>
+                  <span><strong>{t.code}</strong> · {t.label}</span>
+                  <span className="tabular" style={{ fontWeight: 700 }}>{formatCompactIN(t.totalActive)}</span>
+                </div>
+                <div style={{ height: 8, background: 'var(--bg-subtle)', borderRadius: 99, overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${Math.max(2, (t.totalActive / maxActive) * 100)}%`, background: LINE_COLORS[idx % LINE_COLORS.length] }} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="data-table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  {targets.map((t) => (
+                    <th key={t.code} style={{ textAlign: 'right' }}>{t.code}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Total Active</td>
+                  {targets.map((t) => (
+                    <td key={t.code} className="tabular" style={{ textAlign: 'right', fontWeight: 700 }} title={formatExactIN(t.totalActive)}>
+                      {formatCompactIN(t.totalActive)}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <td>{periodLabel}</td>
+                  {targets.map((t) => (
+                    <td key={t.code} className="tabular" style={{ textAlign: 'right' }}>
+                      {t.periodCount !== null ? formatCompactIN(t.periodCount) : 'n/a'}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <td>EV Share</td>
+                  {targets.map((t) => (
+                    <td key={t.code} className="tabular" style={{ textAlign: 'right', color: t.evShare !== null ? 'var(--ev)' : 'var(--text-muted)', fontWeight: 700 }}>
+                      {t.evShare !== null ? `${t.evShare.toFixed(1)}%` : 'n/a'}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <td>2W Share</td>
+                  {targets.map((t) => (
+                    <td key={t.code} className="tabular" style={{ textAlign: 'right' }}>
+                      {t.twoWShare !== null ? `${t.twoWShare.toFixed(1)}%` : 'n/a'}
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

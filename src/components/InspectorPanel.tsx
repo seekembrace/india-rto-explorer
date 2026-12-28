@@ -1,724 +1,735 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  Building2,
+  Check,
   Clock,
   Copy,
-  Check,
   ExternalLink,
+  GitCompare,
   Mail,
   MapPin,
   Navigation,
   Phone,
   Search,
-  Building2,
+  Share2,
 } from 'lucide-react';
-import type { RtoEntry, ScopeStats, SnapshotPayload, StateSnapshot, Timeframe } from '../types';
+import type {
+  CoveragePayload,
+  ManifestPayload,
+  NationalPayload,
+  PanelTab,
+  RtoDetailPayload,
+  RtoDirectoryEntry,
+  RtoSummary,
+  StateRecord,
+  Timeframe,
+} from '../types';
 import { OFFICIAL_SERVICES, STATE_BY_CODE } from '../data/statesMeta';
 import { STATE_THEMES } from '../data/stateThemes';
 import { CURATED_RTOS } from '../data/curatedRtos';
 import { StateFlagBadge } from './StateFlagBadge';
 import {
-  formatCompactIN,
-  formatExactIN,
-  formatPlateDisplay,
+  getAvailableYears,
+  getBreakdownForTimeframe,
+  getCountForTimeframe,
   getEvShare,
-  getScopeCount,
+  getTimeframeLabel,
   getTwoWheelerShare,
-} from '../utils/format';
-import { ClassBreakdown, FuelBreakdown, YearlyTrendChart } from './Charts';
+} from '../utils/calculations';
+import { formatCompactIN, formatDateTimeIST, formatExactIN, formatPlateDisplay } from '../utils/format';
+import { FuelDistribution, RegistrationTrend, VehicleDistribution } from './analytics/Charts';
+import { RankingsTable } from './analytics/RankingsTable';
+import { ComparisonView } from './analytics/ComparisonView';
 
 interface InspectorPanelProps {
-  snapshot: SnapshotPayload;
-  rtos: RtoEntry[];
+  manifest: ManifestPayload;
+  national: NationalPayload;
+  states: Record<string, StateRecord>;
+  directory: RtoDirectoryEntry[];
+  coverage: CoveragePayload;
   selectedStateCode: string | null;
   selectedRtoCode: string | null;
-  liveRtoStats: Record<string, ScopeStats>;
-  loadingLiveRto: boolean;
+  invalidUrlCode: string | null;
+  stateOffices: Record<string, RtoSummary>;
+  selectedRtoDetail: RtoDetailPayload | null;
+  loadingDetail: boolean;
+  timeframe: Timeframe;
+  activeTab: PanelTab;
+  compareCodes: string[];
+  onTabChange: (t: PanelTab) => void;
+  onTimeframeChange: (tf: Timeframe) => void;
   onSelectState: (code: string | null) => void;
-  onSelectRto: (rtoCode: string) => void;
+  onSelectRto: (officeId: string) => void;
+  onUpdateCompare: (codes: string[]) => void;
 }
 
+const TABS: { id: PanelTab; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'analytics', label: 'Analytics' },
+  { id: 'directory', label: 'Directory' },
+  { id: 'compare', label: 'Compare' },
+  { id: 'sources', label: 'Sources' },
+];
+
 export function InspectorPanel({
-  snapshot,
-  rtos,
+  manifest,
+  national,
+  states,
+  directory,
+  coverage,
   selectedStateCode,
   selectedRtoCode,
-  liveRtoStats,
-  loadingLiveRto,
+  invalidUrlCode,
+  stateOffices,
+  selectedRtoDetail,
+  loadingDetail,
+  timeframe,
+  activeTab,
+  compareCodes,
+  onTabChange,
+  onTimeframeChange,
   onSelectState,
   onSelectRto,
+  onUpdateCompare,
 }: InspectorPanelProps) {
-  const [timeframe, setTimeframe] = useState<Timeframe>('ytd');
   const [officeFilter, setOfficeFilter] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [kindFilter, setKindFilter] = useState<'all' | 'rto' | 'non_registering'>('all');
+  const [copiedMsg, setCopiedMsg] = useState<string | null>(null);
+  const [manualShareUrl, setManualShareUrl] = useState<string | null>(null);
 
-  const selectedState: StateSnapshot | undefined = selectedStateCode
-    ? snapshot.states[selectedStateCode]
-    : undefined;
+  const selectedState = selectedStateCode ? states[selectedStateCode] : undefined;
   const stateMeta = selectedStateCode ? STATE_BY_CODE.get(selectedStateCode) : undefined;
+  const stateTheme = selectedStateCode ? STATE_THEMES[selectedStateCode] : undefined;
+  const ytdYear = manifest.ytdYear;
+  const prevYear = manifest.prevYear;
+  const fiveYearRange = manifest.fiveYearRange;
+  const periodLabel = getTimeframeLabel(timeframe, ytdYear, prevYear, fiveYearRange);
 
-  const stateRtos = useMemo(() => {
-    if (!selectedStateCode) return [];
-    const list = rtos.filter((r) => r.stateCode === selectedStateCode);
-    const q = officeFilter.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(
-      (r) =>
-        r.code.toLowerCase().includes(q) ||
-        r.name.toLowerCase().includes(q) ||
-        (CURATED_RTOS[r.code]?.pincodes.some((p) => p.includes(q)) ?? false),
-    );
-  }, [rtos, selectedStateCode, officeFilter]);
-
-  const topStates = useMemo(() => {
-    return Object.values(snapshot.states)
-      .sort((a, b) => b.totalActive - a.totalActive)
-      .slice(0, 12);
-  }, [snapshot.states]);
-
-  const handleCopyShareLink = (hash: string) => {
-    const url = `${window.location.origin}${window.location.pathname}#${hash}`;
-    navigator.clipboard?.writeText(url).catch(() => {});
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+  const handleShare = async () => {
+    const shareUrl = window.location.href;
+    if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) {
+      try {
+        await navigator.share({ title: document.title, url: shareUrl });
+        return;
+      } catch {
+        // fallback to clipboard
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedMsg('Copied');
+      setManualShareUrl(null);
+      setTimeout(() => setCopiedMsg(null), 2000);
+    } catch {
+      setManualShareUrl(shareUrl);
+    }
   };
 
-  // --- VIEW 3: RTO DETAIL CARD ---
-  if (selectedRtoCode && selectedStateCode) {
-    const curated = CURATED_RTOS[selectedRtoCode];
-    const dirEntry = rtos.find((r) => r.code === selectedRtoCode);
-    const stats = liveRtoStats[selectedRtoCode] || snapshot.featuredRtos[selectedRtoCode];
-    const displayName =
-      curated?.displayName || dirEntry?.name || `${selectedRtoCode} Registering Authority`;
-    const plate = formatPlateDisplay(selectedRtoCode);
-    const mapsQuery =
-      curated?.mapsQuery ||
-      `${displayName} ${selectedRtoCode} RTO Office ${stateMeta?.name || ''} India`;
-    const embedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(mapsQuery)}&t=&z=14&ie=UTF8&iwloc=&output=embed`;
-    const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapsQuery)}`;
-    const isPrev = timeframe === 'prev';
-    const breakdownFuel = stats ? (isPrev ? stats.fuel.prev : stats.fuel.ytd) : undefined;
-    const breakdownClass = stats ? (isPrev ? stats.vehicleClass.prev : stats.vehicleClass.ytd) : undefined;
+  const addToCompare = (code: string) => {
+    if (!compareCodes.includes(code) && compareCodes.length < 5) {
+      onUpdateCompare([...compareCodes, code]);
+    }
+    onTabChange('compare');
+  };
 
-    return (
-      <aside className="inspector" aria-label="RTO office details">
-        {/* Navigation & Share */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+  // Filtered directory list for state or all-India
+  const filteredOffices = useMemo(() => {
+    const base = selectedStateCode
+      ? directory.filter((r) => r.stateCode === selectedStateCode)
+      : directory;
+    const byKind =
+      kindFilter === 'all'
+        ? base
+        : kindFilter === 'rto'
+          ? base.filter((r) => r.dataStatus === 'verified')
+          : base.filter((r) => r.dataStatus !== 'verified');
+    const q = officeFilter.trim().toLowerCase();
+    if (!q) return byKind;
+    return byKind.filter((r) => {
+      const cur = CURATED_RTOS[r.officeId];
+      return (
+        r.officeId.toLowerCase().includes(q) ||
+        r.name.toLowerCase().includes(q) ||
+        r.aliases.some((a) => a.toLowerCase().includes(q)) ||
+        (cur?.pincodes.some((p) => p.includes(q)) ?? false) ||
+        (cur?.locality.toLowerCase().includes(q) ?? false)
+      );
+    });
+  }, [directory, selectedStateCode, kindFilter, officeFilter]);
+
+  const currentRtoEntry = selectedRtoCode ? directory.find((r) => r.officeId === selectedRtoCode) : undefined;
+  const currentRtoSummary = selectedRtoCode ? stateOffices[selectedRtoCode] : undefined;
+  const activeRtoStats = selectedRtoDetail || (currentRtoSummary ? { ...currentRtoSummary, hasFullBreakdown: false } : null);
+
+  // Active scope for Analytics & Overview KPIs
+  const scopeTitle = selectedRtoCode
+    ? CURATED_RTOS[selectedRtoCode]?.displayName || currentRtoEntry?.name || selectedRtoCode
+    : selectedState
+      ? selectedState.name
+      : 'India Vehicle Registry';
+
+  const activeScopeForBreakdowns = selectedRtoCode ? selectedRtoDetail : selectedState || national;
+  const activeScopeForCount = selectedRtoCode ? activeRtoStats : selectedState || national;
+
+  const periodCount = activeScopeForCount ? getCountForTimeframe(activeScopeForCount, timeframe) : null;
+  const periodFuel = activeScopeForBreakdowns
+    ? getBreakdownForTimeframe(activeScopeForBreakdowns.fuel, activeScopeForBreakdowns.fuelByYear, timeframe)
+    : null;
+  const periodClass = activeScopeForBreakdowns
+    ? getBreakdownForTimeframe(activeScopeForBreakdowns.vehicleClass, activeScopeForBreakdowns.classByYear, timeframe)
+    : null;
+  const evShare = getEvShare(periodFuel);
+  const twoWShare = getTwoWheelerShare(periodClass);
+  const availableYears = activeScopeForBreakdowns ? getAvailableYears(activeScopeForBreakdowns) : [];
+
+  return (
+    <aside className="inspector" aria-label={`${scopeTitle} details`}>
+      {/* Invalid deep-link notice */}
+      {invalidUrlCode && (
+        <div className="notice-banner warn">
+          <strong>Code not found:</strong> <code>{invalidUrlCode}</code> does not match a verified VAHAN office or state. Showing overview instead.
+        </div>
+      )}
+
+      {/* Top Navigation & Share */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+        {selectedRtoCode && selectedStateCode ? (
           <button
             type="button"
             className="breadcrumb-btn"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, fontWeight: 600 }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, fontWeight: 700 }}
             onClick={() => onSelectState(selectedStateCode)}
           >
             <ArrowLeft size={14} /> All {stateMeta?.name || selectedStateCode} offices
           </button>
-          <button
-            type="button"
-            className="icon-btn"
-            style={{ height: 28, fontSize: 11, padding: '0 8px' }}
-            onClick={() => handleCopyShareLink(selectedRtoCode)}
-            title="Copy shareable link"
-          >
-            {copied ? <Check size={12} style={{ color: 'var(--ev)' }} /> : <Copy size={12} />}
-            {copied ? 'Copied' : `Share`}
-          </button>
-        </div>
-
-        {/* Standalone Vernacular State Name & Verified Flag */}
-        {STATE_THEMES[selectedStateCode] && (() => {
-          const stTheme = STATE_THEMES[selectedStateCode];
-          return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-              <div className="vernacular-row">
-                {stTheme.flag && <StateFlagBadge flag={stTheme.flag} width={32} />}
-                <span
-                  className="vernacular-name"
-                  style={{ fontFamily: stTheme.scriptFont, fontSize: 22 }}
-                  lang={stTheme.nativeLang.toLowerCase()}
-                >
-                  {stTheme.nativeName}
-                </span>
-              </div>
-              <div className="palette-meta" title={stTheme.inspiration}>
-                <span className="palette-swatches" aria-hidden="true">
-                  <span style={{ background: stTheme.accent }} />
-                  <span style={{ background: stTheme.secondary }} />
-                  <span style={{ background: stTheme.tertiary }} />
-                </span>
-                <span>{stTheme.paletteName}</span>
-                <span style={{ color: 'var(--text-muted)' }}>· {stTheme.nativeLang}</span>
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* HSRP License Plate Header */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-          <div className="hsrp-plate" aria-label={`Registration code ${selectedRtoCode}`}>
-            <div className="hsrp-band">
-              <span>IND</span>
-            </div>
-            <div className="hsrp-code">
-              {plate.state}&nbsp;{plate.num}
-            </div>
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 17, fontWeight: 800, lineHeight: 1.25, letterSpacing: '-0.02em' }}>
-              {displayName}
-            </h1>
-            <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-              {curated?.locality || `${stateMeta?.name || selectedStateCode} Registration`}
-            </div>
-          </div>
-        </div>
-
-        {/* Registration Stats (if available for this RTO) */}
-        {stats ? (
-          <>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                {loadingLiveRto ? 'Refreshing live…' : 'Vahan Registration Count'}
-              </span>
-              <div className="seg-control" role="tablist" aria-label="Timeframe">
-                {(
-                  [
-                    ['ytd', `${stats.ytdYear} YTD`],
-                    ['prev', `${stats.prevYear}`],
-                    ['fiveYear', '5Y'],
-                    ['all', 'All-Time'],
-                  ] as [Timeframe, string][]
-                ).map(([tf, lbl]) => (
-                  <button
-                    key={tf}
-                    type="button"
-                    className={`seg-btn ${timeframe === tf ? 'active' : ''}`}
-                    onClick={() => setTimeframe(tf)}
-                  >
-                    {lbl}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="kpi-row">
-              <div className="kpi-cell">
-                <div className="kpi-label">
-                  {timeframe === 'all' ? 'Active Total' : timeframe === 'fiveYear' ? '5-Year' : timeframe === 'prev' ? `${stats.prevYear}` : `${stats.ytdYear} YTD`}
-                </div>
-                <div className="kpi-val">{formatCompactIN(getScopeCount(stats, timeframe))}</div>
-                <div className="kpi-sub mono">{formatExactIN(getScopeCount(stats, timeframe))}</div>
-              </div>
-              <div className="kpi-cell">
-                <div className="kpi-label">EV Share</div>
-                <div className="kpi-val" style={{ color: 'var(--ev)' }}>
-                  {getEvShare(breakdownFuel).toFixed(1)}%
-                </div>
-                <div className="kpi-sub">{isPrev ? stats.prevYear : stats.ytdYear} fuel mix</div>
-              </div>
-              <div className="kpi-cell">
-                <div className="kpi-label">2-Wheeler</div>
-                <div className="kpi-val">{getTwoWheelerShare(breakdownClass).toFixed(1)}%</div>
-                <div className="kpi-sub">{isPrev ? stats.prevYear : stats.ytdYear} class mix</div>
-              </div>
-            </div>
-
-            <section className="panel-section">
-              <div className="section-head">
-                <h2 className="section-title">Fuel &amp; EV Split ({isPrev ? stats.prevYear : stats.ytdYear})</h2>
-              </div>
-              {breakdownFuel && <FuelBreakdown data={breakdownFuel} label={selectedRtoCode} />}
-            </section>
-
-            <section className="panel-section">
-              <div className="section-head">
-                <h2 className="section-title">Vehicle Class Split ({isPrev ? stats.prevYear : stats.ytdYear})</h2>
-              </div>
-              {breakdownClass && <ClassBreakdown data={breakdownClass} label={selectedRtoCode} />}
-            </section>
-
-            {stats.series.length > 0 && (
-              <section className="panel-section">
-                <div className="section-head">
-                  <h2 className="section-title">Annual Registrations</h2>
-                </div>
-                <YearlyTrendChart series={stats.series} ytdYear={stats.ytdYear} />
-              </section>
-            )}
-          </>
-        ) : (
-          <div
-            style={{
-              background: 'var(--bg)',
-              border: '1px solid var(--border)',
-              borderRadius: 10,
-              padding: 12,
-              fontSize: 12.5,
-              color: 'var(--text-secondary)',
-              lineHeight: 1.5,
-            }}
-          >
-            <strong>Office-level Vahan breakdown on demand.</strong> This static snapshot pre-bakes {Object.keys(snapshot.featuredRtos).length} flagship RTOs to keep GitHub Pages fast. Connect a Cloudflare Worker proxy in <em>Settings</em> to fetch live registration counts for <strong>{selectedRtoCode}</strong>, or open the{' '}
-            <a
-              href={snapshot.sourceUrl}
-              target="_blank"
-              rel="noreferrer"
-              style={{ color: 'var(--accent-ink)', fontWeight: 600 }}
-            >
-              official Parivahan dashboard
-            </a>
-            .
-          </div>
-        )}
-
-        {/* Google Maps Keyless Embed + Directions */}
-        <section className="panel-section">
-          <div className="section-head">
-            <h2 className="section-title">RTO Office Location</h2>
-            <a
-              href={directionsUrl}
-              target="_blank"
-              rel="noreferrer"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                fontSize: 11.5,
-                fontWeight: 700,
-                color: 'var(--accent-ink)',
-                textDecoration: 'none',
-              }}
-            >
-              <Navigation size={12} /> Directions
-            </a>
-          </div>
-          <iframe
-            title={`Google Map for ${displayName}`}
-            className="map-embed-frame"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            src={embedUrl}
-          />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 10, fontSize: 12.5, color: 'var(--text-secondary)' }}>
-            {curated?.address ? (
-              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                <MapPin size={14} style={{ flexShrink: 0, marginTop: 2, color: 'var(--accent)' }} />
-                <span>{curated.address}</span>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                <MapPin size={14} style={{ flexShrink: 0, marginTop: 2, color: 'var(--accent)' }} />
-                <span>Map search pin based on official MoRTH office name ({displayName}, {stateMeta?.name}). Verify exact counter building in Google Maps before visiting.</span>
-              </div>
-            )}
-            {curated?.timings && (
-              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                <Clock size={14} style={{ flexShrink: 0, marginTop: 2, color: 'var(--accent)' }} />
-                <span>{curated.timings}</span>
-              </div>
-            )}
-            {curated?.phone && (
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <Phone size={14} style={{ flexShrink: 0, color: 'var(--accent)' }} />
-                <a href={`tel:${curated.phone}`} style={{ color: 'var(--text)', textDecoration: 'none', fontWeight: 500 }} className="mono">
-                  {curated.phone}
-                </a>
-              </div>
-            )}
-            {curated?.email && (
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <Mail size={14} style={{ flexShrink: 0, color: 'var(--accent)' }} />
-                <a href={`mailto:${curated.email}`} style={{ color: 'var(--text)', textDecoration: 'none' }} className="mono">
-                  {curated.email}
-                </a>
-              </div>
-            )}
-            {curated?.pincodes && curated.pincodes.length > 0 && (
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4, alignItems: 'center' }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                  Jurisdiction pins:
-                </span>
-                {curated.pincodes.map((p) => (
-                  <span key={p} className="plate-badge" style={{ fontSize: 10.5 }}>
-                    {p}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Official Government Action Links */}
-        <section className="panel-section">
-          <div className="section-head">
-            <h2 className="section-title">Official Parivahan Services</h2>
-          </div>
-          <div className="link-grid">
-            {OFFICIAL_SERVICES.map((svc) => (
-              <a key={svc.id} href={svc.url} target="_blank" rel="noreferrer" className="service-link">
-                <span>{svc.label}</span>
-                <ExternalLink size={12} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-              </a>
-            ))}
-            {stateMeta?.portalUrl && (
-              <a href={stateMeta.portalUrl} target="_blank" rel="noreferrer" className="service-link">
-                <span>{stateMeta.code} Transport Portal</span>
-                <ExternalLink size={12} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-              </a>
-            )}
-          </div>
-        </section>
-      </aside>
-    );
-  }
-
-  // --- VIEW 2: STATE / UT DETAIL ---
-  if (selectedState && selectedStateCode) {
-    const isPrev = timeframe === 'prev';
-    const breakdownFuel = isPrev ? selectedState.fuel.prev : selectedState.fuel.ytd;
-    const breakdownClass = isPrev ? selectedState.vehicleClass.prev : selectedState.vehicleClass.ytd;
-
-    return (
-      <aside className="inspector" aria-label={`${selectedState.name} summary`}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        ) : selectedStateCode ? (
           <button
             type="button"
             className="breadcrumb-btn"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, fontWeight: 600 }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, fontWeight: 700 }}
             onClick={() => onSelectState(null)}
           >
             <ArrowLeft size={14} /> All-India overview
           </button>
+        ) : (
+          <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            National Atlas
+          </span>
+        )}
+
+        <div style={{ display: 'inline-flex', gap: 6 }}>
+          {(selectedRtoCode || selectedStateCode) && (
+            <button
+              type="button"
+              className="icon-btn"
+              style={{ height: 28, fontSize: 11, padding: '0 8px' }}
+              onClick={() => addToCompare(selectedRtoCode || selectedStateCode!)}
+              title="Add to Compare"
+            >
+              <GitCompare size={12} /> Compare
+            </button>
+          )}
           <button
             type="button"
             className="icon-btn"
             style={{ height: 28, fontSize: 11, padding: '0 8px' }}
-            onClick={() => handleCopyShareLink(selectedStateCode)}
+            onClick={handleShare}
+            title="Share deep link"
           >
-            {copied ? <Check size={12} style={{ color: 'var(--ev)' }} /> : <Copy size={12} />}
-            {copied ? 'Copied' : 'Share'}
+            {copiedMsg ? <Check size={12} style={{ color: 'var(--ev)' }} /> : /Mobi|Android/i.test(navigator.userAgent) ? <Share2 size={12} /> : <Copy size={12} />}
+            {copiedMsg || 'Share'}
           </button>
         </div>
+      </div>
 
-        {/* Standalone Vernacular State Name & Verified Flag */}
-        {STATE_THEMES[selectedStateCode] && (() => {
-          const stTheme = STATE_THEMES[selectedStateCode];
-          return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div className="vernacular-row">
-                {stTheme.flag && <StateFlagBadge flag={stTheme.flag} width={38} />}
-                <span
-                  className="vernacular-name"
-                  style={{ fontFamily: stTheme.scriptFont, fontSize: 28 }}
-                  lang={stTheme.nativeLang.toLowerCase()}
-                >
-                  {stTheme.nativeName}
-                </span>
-              </div>
-              <div className="palette-meta" title={stTheme.inspiration}>
-                <span className="palette-swatches" aria-hidden="true">
-                  <span style={{ background: stTheme.accent }} />
-                  <span style={{ background: stTheme.secondary }} />
-                  <span style={{ background: stTheme.tertiary }} />
-                </span>
-                <span>{stTheme.paletteName}</span>
-                <span style={{ color: 'var(--text-muted)' }}>· {stTheme.nativeLang}</span>
-              </div>
-            </div>
-          );
-        })()}
+      {manualShareUrl && (
+        <div className="notice-banner info">
+          <div style={{ fontSize: 11.5, marginBottom: 4 }}>Clipboard unavailable. Copy this link manually:</div>
+          <input type="text" readOnly value={manualShareUrl} className="search-input" style={{ height: 30, padding: '0 8px', fontSize: 11.5 }} onFocus={(e) => e.currentTarget.select()} />
+        </div>
+      )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div className="hsrp-plate">
-            <div className="hsrp-band">
-              <span>IND</span>
-            </div>
-            <div className="hsrp-code">{selectedStateCode}</div>
+      {/* Standalone Vernacular State Name & Verified Flag */}
+      {stateTheme && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+          <div className="vernacular-row">
+            {stateTheme.flag && <StateFlagBadge flag={stateTheme.flag} width={selectedRtoCode ? 32 : 38} />}
+            <span
+              className="vernacular-name"
+              style={{ fontFamily: stateTheme.scriptFont, fontSize: selectedRtoCode ? 22 : 27 }}
+              lang={stateTheme.nativeLang.toLowerCase()}
+            >
+              {stateTheme.nativeName}
+            </span>
           </div>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800, letterSpacing: '-0.025em', lineHeight: 1.15 }}>
-              {selectedState.name}
-            </h1>
-            <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-              {selectedState.officeCount} active offices · Capital: {stateMeta?.capital}
-              {stateMeta?.aliases.length && stateMeta.aliases.length > 1 && (
-                <span> · Aliases: {stateMeta.aliases.join(' / ')}</span>
-              )}
-            </div>
+          <div className="palette-meta" title={stateTheme.inspiration}>
+            <span className="palette-swatches" aria-hidden="true">
+              <span style={{ background: stateTheme.accent }} />
+              <span style={{ background: stateTheme.secondary }} />
+              <span style={{ background: stateTheme.tertiary }} />
+            </span>
+            <span>{stateTheme.paletteName}</span>
+            <span style={{ color: 'var(--text-muted)' }}>· {stateTheme.nativeLang}</span>
           </div>
         </div>
+      )}
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-            Timeframe
-          </span>
-          <div className="seg-control">
+      {/* Scope Identity Header */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        {(selectedRtoCode || selectedStateCode) && (
+          <div className="hsrp-plate" aria-label={`Code ${selectedRtoCode || selectedStateCode}`}>
+            <div className="hsrp-band"><span>IND</span></div>
+            <div className="hsrp-code">
+              {selectedRtoCode
+                ? `${formatPlateDisplay(selectedRtoCode).state} ${formatPlateDisplay(selectedRtoCode).num}`
+                : selectedStateCode}
+            </div>
+          </div>
+        )}
+        <div style={{ minWidth: 0 }}>
+          <h1 style={{ margin: 0, fontSize: selectedRtoCode ? 17 : 21, fontWeight: 900, letterSpacing: '-0.025em', lineHeight: 1.2 }}>
+            {scopeTitle}
+          </h1>
+          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+            {selectedRtoCode ? (
+              <>
+                {CURATED_RTOS[selectedRtoCode]?.locality || `${stateMeta?.name} · ${currentRtoEntry?.kind || 'Office'}`}
+                {currentRtoEntry?.aliases?.length ? ` · Prefix aliases: ${currentRtoEntry.aliases.join(', ')}` : ''}
+              </>
+            ) : selectedState ? (
+              <>
+                {selectedState.officesWithStats}/{selectedState.registeringCount} registering offices verified · Capital: {stateMeta?.capital}
+              </>
+            ) : (
+              <>
+                {national.statesCovered} States &amp; UTs · {formatExactIN(national.officesWithStats)}/{formatExactIN(national.totalOffices)} offices with verified stats
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Inspector Section Tabs */}
+      <div className="panel-tabs" role="tablist" aria-label="Information sections">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === t.id}
+            className={`panel-tab ${activeTab === t.id ? 'active' : ''}`}
+            onClick={() => onTabChange(t.id)}
+          >
+            {t.label}
+            {t.id === 'compare' && compareCodes.length > 0 && (
+              <span className="tab-count">{compareCodes.length}</span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {/* Shared Timeframe Switcher (Overview & Analytics) */}
+      {(activeTab === 'overview' || activeTab === 'analytics') && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+          <div className="seg-control" role="tablist" aria-label="Reporting timeframe">
             {(
               [
-                ['ytd', `${selectedState.ytdYear} YTD`],
-                ['prev', `${selectedState.prevYear}`],
-                ['fiveYear', '5Y'],
-                ['all', 'All-Time'],
+                ['ytd', `${ytdYear} YTD`],
+                ['prev', `${prevYear}`],
+                ['fiveYear', `${fiveYearRange[0]}-${String(fiveYearRange[1]).slice(-2)}`],
+                ['active', 'Active Fleet'],
               ] as [Timeframe, string][]
             ).map(([tf, lbl]) => (
               <button
                 key={tf}
                 type="button"
                 className={`seg-btn ${timeframe === tf ? 'active' : ''}`}
-                onClick={() => setTimeframe(tf)}
+                onClick={() => onTimeframeChange(tf)}
               >
                 {lbl}
               </button>
             ))}
           </div>
+
+          {availableYears.length > 0 && (
+            <select
+              aria-label="Select specific year"
+              className="metric-select"
+              style={{ height: 28, fontSize: 11 }}
+              value={timeframe.startsWith('year:') ? timeframe : ''}
+              onChange={(e) => {
+                if (e.target.value) onTimeframeChange(e.target.value as Timeframe);
+              }}
+            >
+              <option value="">Year…</option>
+              {availableYears.map((y) => (
+                <option key={y} value={`year:${y}`}>
+                  {y}{y === ytdYear ? ' (YTD)' : ''}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
+      )}
 
-        <div className="kpi-row">
-          <div className="kpi-cell">
-            <div className="kpi-label">
-              {timeframe === 'all' ? 'Active Total' : timeframe === 'fiveYear' ? '5-Year' : timeframe === 'prev' ? `${selectedState.prevYear}` : `${selectedState.ytdYear} YTD`}
+      {/* --- TAB: OVERVIEW --- */}
+      {activeTab === 'overview' && (
+        <>
+          {loadingDetail && (
+            <div className="empty-state">Loading verified office statistics…</div>
+          )}
+
+          {selectedRtoCode && currentRtoEntry && currentRtoEntry.dataStatus !== 'verified' && !activeRtoStats && (
+            <div className="notice-banner info">
+              <strong>Availability status: {currentRtoEntry.dataStatus.replace(/_/g, ' ')}</strong>
+              <div style={{ marginTop: 3 }}>{currentRtoEntry.statusReason}</div>
             </div>
-            <div className="kpi-val">{formatCompactIN(getScopeCount(selectedState, timeframe))}</div>
-            <div className="kpi-sub mono">{formatExactIN(getScopeCount(selectedState, timeframe))}</div>
-          </div>
-          <div className="kpi-cell">
-            <div className="kpi-label">EV Share</div>
-            <div className="kpi-val" style={{ color: 'var(--ev)' }}>
-              {getEvShare(breakdownFuel).toFixed(1)}%
+          )}
+
+          {activeScopeForCount && (
+            <div className="kpi-row">
+              <div className="kpi-cell">
+                <div className="kpi-label">{periodLabel}</div>
+                <div className="kpi-val">{periodCount !== null ? formatCompactIN(periodCount) : 'n/a'}</div>
+                <div className="kpi-sub tabular">{periodCount !== null ? formatExactIN(periodCount) : 'Unavailable'}</div>
+              </div>
+              <div className="kpi-cell">
+                <div className="kpi-label">EV Share</div>
+                <div className="kpi-val" style={{ color: evShare !== null ? 'var(--ev)' : 'var(--text-muted)' }}>
+                  {evShare !== null ? `${evShare.toFixed(1)}%` : 'n/a'}
+                </div>
+                <div className="kpi-sub">{evShare !== null ? periodLabel : 'No data'}</div>
+              </div>
+              <div className="kpi-cell">
+                <div className="kpi-label">2-Wheeler</div>
+                <div className="kpi-val" style={{ color: twoWShare !== null ? 'var(--text)' : 'var(--text-muted)' }}>
+                  {twoWShare !== null ? `${twoWShare.toFixed(1)}%` : 'n/a'}
+                </div>
+                <div className="kpi-sub">{twoWShare !== null ? periodLabel : 'No data'}</div>
+              </div>
             </div>
-            <div className="kpi-sub">{isPrev ? selectedState.prevYear : selectedState.ytdYear} fuel</div>
-          </div>
-          <div className="kpi-cell">
-            <div className="kpi-label">2-Wheeler</div>
-            <div className="kpi-val">{getTwoWheelerShare(breakdownClass).toFixed(1)}%</div>
-            <div className="kpi-sub">{isPrev ? selectedState.prevYear : selectedState.ytdYear} class</div>
-          </div>
-        </div>
+          )}
 
-        <section className="panel-section">
-          <div className="section-head">
-            <h2 className="section-title">Fuel &amp; EV Split ({isPrev ? selectedState.prevYear : selectedState.ytdYear})</h2>
-          </div>
-          <FuelBreakdown data={breakdownFuel} label={selectedState.name} />
-        </section>
-
-        <section className="panel-section">
-          <div className="section-head">
-            <h2 className="section-title">Vehicle Class Split ({isPrev ? selectedState.prevYear : selectedState.ytdYear})</h2>
-          </div>
-          <ClassBreakdown data={breakdownClass} label={selectedState.name} />
-        </section>
-
-        {selectedState.series.length > 0 && (
+          {/* Compact Fuel & Class snapshot on Overview */}
           <section className="panel-section">
             <div className="section-head">
-              <h2 className="section-title">Annual Registration Trend</h2>
+              <h2 className="section-title">Fuel &amp; EV Split ({periodLabel})</h2>
             </div>
-            <YearlyTrendChart series={selectedState.series} ytdYear={selectedState.ytdYear} />
+            <FuelDistribution data={periodFuel} periodLabel={periodLabel} />
           </section>
-        )}
 
-        {/* Directory of RTOs in this state */}
-        <section className="panel-section">
-          <div className="section-head">
+          {/* Standardized RTO Office Location & Contact Card */}
+          {selectedRtoCode && (() => {
+            const curated = CURATED_RTOS[selectedRtoCode];
+            const mapsQuery = curated?.mapsQuery || `${scopeTitle} ${selectedRtoCode} RTO Office ${stateMeta?.name || ''} India`;
+            const embedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(mapsQuery)}&t=&z=14&ie=UTF8&iwloc=&output=embed`;
+            const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapsQuery)}`;
+            return (
+              <section className="panel-section">
+                <div className="section-head">
+                  <h2 className="section-title">Location &amp; Contact</h2>
+                  <a href={directionsUrl} target="_blank" rel="noreferrer" className="text-link">
+                    <Navigation size={12} /> Directions
+                  </a>
+                </div>
+                <iframe
+                  title={`Google Map for ${scopeTitle}`}
+                  className="map-embed-frame"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  src={embedUrl}
+                />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 10, fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                    <MapPin size={14} style={{ flexShrink: 0, marginTop: 2, color: 'var(--accent)' }} />
+                    <span>
+                      {curated?.address || `Location search pin based on official VAHAN office name (${scopeTitle}). Verify exact counter building before visiting.`}
+                    </span>
+                  </div>
+                  {curated?.timings && (
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                      <Clock size={14} style={{ flexShrink: 0, marginTop: 2, color: 'var(--accent)' }} />
+                      <span>{curated.timings}{curated.workingDays ? ` · ${curated.workingDays}` : ''}</span>
+                    </div>
+                  )}
+                  {curated?.phone && (
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <Phone size={14} style={{ flexShrink: 0, color: 'var(--accent)' }} />
+                      <a href={`tel:${curated.phone}`} className="tabular" style={{ color: 'var(--text)', textDecoration: 'none', fontWeight: 700 }}>{curated.phone}</a>
+                    </div>
+                  )}
+                  {curated?.email && (
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <Mail size={14} style={{ flexShrink: 0, color: 'var(--accent)' }} />
+                      <a href={`mailto:${curated.email}`} style={{ color: 'var(--text)', textDecoration: 'none' }}>{curated.email}</a>
+                    </div>
+                  )}
+                  {curated?.pincodes?.length ? (
+                    <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 2, alignItems: 'center' }}>
+                      <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                        Verified pins:
+                      </span>
+                      {curated.pincodes.map((p) => (
+                        <span key={p} className="plate-badge" style={{ fontSize: 10.5 }}>{p}</span>
+                      ))}
+                    </div>
+                  ) : null}
+                  {curated && (
+                    <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 2 }}>
+                      Coordinates: <strong>{curated.coordStatus}</strong> · {curated.sourceNote} (checked {curated.lastVerified})
+                    </div>
+                  )}
+                </div>
+              </section>
+            );
+          })()}
+
+          {/* Official Government Services Links */}
+          <section className="panel-section">
+            <div className="section-head">
+              <h2 className="section-title">Government Services</h2>
+            </div>
+            <div className="link-grid">
+              {OFFICIAL_SERVICES.map((svc) => (
+                <a key={svc.id} href={svc.url} target="_blank" rel="noreferrer" className="service-link">
+                  <span>{svc.label}</span>
+                  <ExternalLink size={12} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                </a>
+              ))}
+              {stateMeta?.portalUrl && (
+                <a href={stateMeta.portalUrl} target="_blank" rel="noreferrer" className="service-link">
+                  <span>{stateMeta.code} Transport Portal</span>
+                  <ExternalLink size={12} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                </a>
+              )}
+            </div>
+          </section>
+
+          {/* Compact All-36 teaser on India Overview */}
+          {!selectedStateCode && (
+            <section className="panel-section">
+              <div className="section-head">
+                <h2 className="section-title">State &amp; UT Rankings</h2>
+                <button type="button" className="breadcrumb-btn" style={{ fontSize: 12, fontWeight: 700 }} onClick={() => onTabChange('analytics')}>
+                  View all 36 →
+                </button>
+              </div>
+              <RankingsTable
+                states={states}
+                timeframe={timeframe}
+                ytdYear={ytdYear}
+                prevYear={prevYear}
+                fiveYearRange={fiveYearRange}
+                onSelectState={onSelectState}
+              />
+            </section>
+          )}
+        </>
+      )}
+
+      {/* --- TAB: ANALYTICS --- */}
+      {activeTab === 'analytics' && (
+        <>
+          <section className="panel-section" style={{ borderTop: 'none', paddingTop: 0 }}>
+            <div className="section-head">
+              <h2 className="section-title">Fuel &amp; EV Split ({periodLabel})</h2>
+            </div>
+            <FuelDistribution data={periodFuel} periodLabel={periodLabel} />
+          </section>
+
+          <section className="panel-section">
+            <div className="section-head">
+              <h2 className="section-title">Vehicle Class Split ({periodLabel})</h2>
+            </div>
+            <VehicleDistribution data={periodClass} periodLabel={periodLabel} />
+          </section>
+
+          {activeScopeForCount?.series && activeScopeForCount.series.length > 0 && (
+            <section className="panel-section">
+              <div className="section-head">
+                <h2 className="section-title">Annual Registrations</h2>
+              </div>
+              <RegistrationTrend
+                series={activeScopeForCount.series}
+                ytdYear={ytdYear}
+                scopeCode={selectedRtoCode || selectedStateCode || 'india'}
+              />
+            </section>
+          )}
+
+          {!selectedStateCode && (
+            <section className="panel-section">
+              <div className="section-head">
+                <h2 className="section-title">All 36 States &amp; UTs</h2>
+              </div>
+              <RankingsTable
+                states={states}
+                timeframe={timeframe}
+                ytdYear={ytdYear}
+                prevYear={prevYear}
+                fiveYearRange={fiveYearRange}
+                onSelectState={onSelectState}
+              />
+            </section>
+          )}
+        </>
+      )}
+
+      {/* --- TAB: DIRECTORY --- */}
+      {activeTab === 'directory' && (
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <h2 className="section-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <Building2 size={13} /> RTO Offices ({stateRtos.length})
+              <Building2 size={13} /> {selectedState ? `${selectedState.name} Offices` : 'All-India Directory'} ({filteredOffices.length})
             </h2>
           </div>
-          <div style={{ position: 'relative', marginBottom: 8 }}>
-            <Search
-              size={13}
-              style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
-            />
+
+          <div style={{ position: 'relative' }}>
+            <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
             <input
               type="text"
               className="search-input"
-              style={{ height: 32, fontSize: 12, paddingLeft: 30 }}
-              placeholder={`Filter ${selectedStateCode} offices or pincode…`}
+              style={{ height: 34, fontSize: 12.5, paddingLeft: 30 }}
+              placeholder="Filter by code, name, alias, or pincode…"
               value={officeFilter}
               onChange={(e) => setOfficeFilter(e.target.value)}
             />
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, maxHeight: 300, overflowY: 'auto' }}>
-            {stateRtos.map((r) => {
-              const hasDetail = Boolean(snapshot.featuredRtos[r.code] || liveRtoStats[r.code]);
-              const isCurated = Boolean(CURATED_RTOS[r.code]);
-              const rtoCount = liveRtoStats[r.code]?.totalActive || snapshot.featuredRtos[r.code]?.totalActive;
+
+          <div style={{ display: 'flex', gap: 4 }}>
+            {(
+              [
+                ['all', 'All entries'],
+                ['rto', 'With verified stats'],
+                ['non_registering', 'Other / unavailable'],
+              ] as const
+            ).map(([k, lbl]) => (
+              <button key={k} type="button" className={`ut-chip ${kindFilter === k ? 'active' : ''}`} onClick={() => setKindFilter(k)}>
+                {lbl}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, maxHeight: 520, overflowY: 'auto' }}>
+            {filteredOffices.slice(0, 180).map((r) => {
+              const isCurated = Boolean(CURATED_RTOS[r.officeId]);
               return (
                 <button
-                  key={r.code}
+                  key={r.officeId}
                   type="button"
-                  className="dir-row"
-                  onClick={() => onSelectRto(r.code)}
+                  className={`dir-row ${r.officeId === selectedRtoCode ? 'selected' : ''}`}
+                  onClick={() => onSelectRto(r.officeId)}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                    <span className="plate-badge">{r.code}</span>
-                    <span style={{ fontSize: 12.5, fontWeight: isCurated ? 700 : 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {CURATED_RTOS[r.code]?.displayName || r.name}
-                    </span>
+                    <span className="plate-badge">{r.officeId}</span>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 12.5, fontWeight: isCurated ? 700 : 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {CURATED_RTOS[r.officeId]?.displayName || r.name}
+                      </div>
+                      <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+                        {r.kind}
+                        {r.aliases.length > 0 ? ` · Aliases: ${r.aliases.join(', ')}` : ''}
+                        {r.hasDetailFile ? ' · Full 5Y breakdown' : ''}
+                      </div>
+                    </div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                    {hasDetail && rtoCount ? (
-                      <span className="mono" style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--accent-ink)' }}>
-                        {formatCompactIN(rtoCount)}
+                  <div style={{ flexShrink: 0, textAlign: 'right' }}>
+                    {r.dataStatus === 'verified' && r.totalActive !== null ? (
+                      <span className="tabular" style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-ink)' }}>
+                        {formatCompactIN(r.totalActive)}
                       </span>
                     ) : (
-                      <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>Map</span>
+                      <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+                        {r.dataStatus === 'non_registering' ? 'Non-reg' : 'n/a'}
+                      </span>
                     )}
                   </div>
                 </button>
               );
             })}
-            {stateRtos.length === 0 && (
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: 10 }}>
-                No matching offices found.
+            {filteredOffices.length > 180 && (
+              <div style={{ fontSize: 11.5, color: 'var(--text-muted)', padding: '6px 10px' }}>
+                Showing first 180 of {filteredOffices.length} entries. Type in the filter box above to narrow results.
               </div>
             )}
           </div>
         </section>
-
-        {stateMeta?.portalUrl && (
-          <section className="panel-section">
-            <a href={stateMeta.portalUrl} target="_blank" rel="noreferrer" className="service-link" style={{ width: '100%' }}>
-              <span>Visit {selectedState.name} Transport Portal</span>
-              <ExternalLink size={13} />
-            </a>
-          </section>
-        )}
-      </aside>
-    );
-  }
-
-  // --- VIEW 1: NATIONAL OVERVIEW ---
-  const nat = snapshot.national;
-  const isPrev = timeframe === 'prev';
-  const natFuel = isPrev ? nat.fuel.prev : nat.fuel.ytd;
-  const natClass = (isPrev ? nat.vehicleClass.prev : nat.vehicleClass.ytd) as typeof nat.vehicleClass.ytd;
-
-  return (
-    <aside className="inspector" aria-label="India overview">
-      <div>
-        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15 }}>
-          India Vehicle Registry
-        </h1>
-        <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-          Official MoRTH Vahan Analytics across <strong>{nat.statesCovered} States &amp; UTs</strong> and{' '}
-          <strong>{formatExactIN(nat.totalOffices)} active offices</strong>. Click any state on the map or search an RTO code (try <code>KA 41</code>).
-        </p>
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-          Timeframe
-        </span>
-        <div className="seg-control">
-          {(
-            [
-              ['ytd', `${snapshot.ytdYear} YTD`],
-              ['prev', `${snapshot.prevYear}`],
-              ['fiveYear', '5Y'],
-              ['all', 'All-Time'],
-            ] as [Timeframe, string][]
-          ).map(([tf, lbl]) => (
-            <button
-              key={tf}
-              type="button"
-              className={`seg-btn ${timeframe === tf ? 'active' : ''}`}
-              onClick={() => setTimeframe(tf)}
-            >
-              {lbl}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="kpi-row">
-        <div className="kpi-cell">
-          <div className="kpi-label">
-            {timeframe === 'all' ? 'Active Total' : timeframe === 'fiveYear' ? '5-Year' : timeframe === 'prev' ? `${snapshot.prevYear}` : `${snapshot.ytdYear} YTD`}
-          </div>
-          <div className="kpi-val">{formatCompactIN(getScopeCount(nat, timeframe))}</div>
-          <div className="kpi-sub">vehicles</div>
-        </div>
-        <div className="kpi-cell">
-          <div className="kpi-label">EV Share</div>
-          <div className="kpi-val" style={{ color: 'var(--ev)' }}>
-            {getEvShare(natFuel).toFixed(1)}%
-          </div>
-          <div className="kpi-sub">{isPrev ? snapshot.prevYear : snapshot.ytdYear} mix</div>
-        </div>
-        <div className="kpi-cell">
-          <div className="kpi-label">2-Wheeler</div>
-          <div className="kpi-val">{getTwoWheelerShare(natClass).toFixed(1)}%</div>
-          <div className="kpi-sub">{isPrev ? snapshot.prevYear : snapshot.ytdYear} mix</div>
-        </div>
-      </div>
-
-      <section className="panel-section">
-        <div className="section-head">
-          <h2 className="section-title">National Fuel &amp; EV Split ({isPrev ? snapshot.prevYear : snapshot.ytdYear})</h2>
-        </div>
-        <FuelBreakdown data={natFuel} label="India" />
-      </section>
-
-      <section className="panel-section">
-        <div className="section-head">
-          <h2 className="section-title">Vehicle Class Split ({isPrev ? snapshot.prevYear : snapshot.ytdYear})</h2>
-        </div>
-        <ClassBreakdown data={natClass} label="India" />
-      </section>
-
-      {nat.series.length > 0 && (
-        <section className="panel-section">
-          <div className="section-head">
-            <h2 className="section-title">Annual Registrations (India)</h2>
-          </div>
-          <YearlyTrendChart series={nat.series} ytdYear={snapshot.ytdYear} />
-        </section>
       )}
 
-      <section className="panel-section">
-        <div className="section-head">
-          <h2 className="section-title">Largest Vehicle States</h2>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {topStates.map((st, idx) => (
-            <button key={st.code} type="button" className="dir-row" onClick={() => onSelectState(st.code)}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', width: 16 }}>
-                  {idx + 1}
-                </span>
-                <span className="plate-badge">{st.code}</span>
-                <span style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {st.name}
-                </span>
-              </span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-                <span className="mono" style={{ fontSize: 11, color: 'var(--ev)', fontWeight: 600 }}>
-                  {getEvShare(st.fuel.ytd).toFixed(1)}% EV
-                </span>
-                <span className="mono" style={{ fontSize: 12, fontWeight: 700, width: 58, textAlign: 'right' }}>
-                  {formatCompactIN(st.totalActive)}
-                </span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
+      {/* --- TAB: COMPARE --- */}
+      {activeTab === 'compare' && (
+        <ComparisonView
+          compareCodes={compareCodes}
+          states={states}
+          directory={directory}
+          timeframe={timeframe}
+          ytdYear={ytdYear}
+          prevYear={prevYear}
+          fiveYearRange={fiveYearRange}
+          onUpdateCompare={onUpdateCompare}
+        />
+      )}
 
-      <section className="panel-section" style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-        <div>
-          Source:{' '}
-          <a href={snapshot.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--accent-ink)', fontWeight: 600 }}>
-            MoRTH Parivahan Analytics
-          </a>{' '}
-          (free reproduction with attribution per{' '}
-          <a href={snapshot.copyrightUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--accent-ink)' }}>
-            copyright policy
-          </a>
-          ).
+      {/* --- TAB: SOURCES & COVERAGE --- */}
+      {activeTab === 'sources' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontSize: 12.5, lineHeight: 1.55, color: 'var(--text-secondary)' }}>
+          <div>
+            <h2 className="section-title" style={{ marginBottom: 6 }}>Independent Project Disclaimer</h2>
+            <p style={{ margin: 0 }}>
+              Vahan Atlas is an independent public data visualisation project. Registration statistics are sourced from MoRTH&apos;s Parivahan Analytics platform. This website is not affiliated with or endorsed by the Government of India.
+            </p>
+          </div>
+
+          <section className="panel-section">
+            <h2 className="section-title" style={{ marginBottom: 8 }}>Dataset Coverage Report</h2>
+            <div className="kpi-row">
+              <div className="kpi-cell">
+                <div className="kpi-label">States / UTs</div>
+                <div className="kpi-val">{coverage.summary.totalStates}/36</div>
+              </div>
+              <div className="kpi-cell">
+                <div className="kpi-label">Verified RTOs</div>
+                <div className="kpi-val">{formatExactIN(coverage.summary.verifiedWithStats)}</div>
+                <div className="kpi-sub">of {formatExactIN(coverage.summary.totalDirectoryEntries)} entries</div>
+              </div>
+              <div className="kpi-cell">
+                <div className="kpi-label">5Y+Active JSON</div>
+                <div className="kpi-val">{coverage.summary.withFullBreakdowns}</div>
+                <div className="kpi-sub">deep profiles</div>
+              </div>
+            </div>
+            <div style={{ fontSize: 11.5, marginTop: 8, display: 'grid', gridTemplateColumns: '1fr auto', gap: '3px 12px' }}>
+              <span>Non-registering (fitness/checkposts)</span><strong className="tabular">{coverage.summary.nonRegistering}</strong>
+              <span>State-total fallbacks rejected</span><strong className="tabular">{coverage.summary.stateFallbackRejected}</strong>
+              <span>Zero-active offices</span><strong className="tabular">{coverage.summary.zeroActive}</strong>
+              <span>Temporarily unavailable</span><strong className="tabular">{coverage.summary.unavailable}</strong>
+            </div>
+          </section>
+
+          <section className="panel-section">
+            <h2 className="section-title" style={{ marginBottom: 6 }}>Resolved &amp; Unresolved Codes</h2>
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {coverage.resolvedCodeMappings.map((m) => (
+                <li key={m.alias}><strong>{m.alias} → {m.officeId}:</strong> {m.note}</li>
+              ))}
+              {coverage.unresolvedCodes.map((u) => (
+                <li key={u.code}><strong>{u.code} (unresolved):</strong> {u.note}</li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="panel-section">
+            <h2 className="section-title" style={{ marginBottom: 6 }}>Timestamps</h2>
+            <div style={{ fontSize: 11.5, display: 'grid', gridTemplateColumns: '1fr auto', gap: '3px 12px' }}>
+              <span>National aggregate</span><span className="tabular">{formatDateTimeIST(manifest.timestamps.national)}</span>
+              <span>States dataset</span><span className="tabular">{formatDateTimeIST(manifest.timestamps.states)}</span>
+              <span>Office directory</span><span className="tabular">{formatDateTimeIST(manifest.timestamps.directory)}</span>
+              <span>Schema version</span><span className="tabular">v{manifest.schemaVersion}</span>
+            </div>
+          </section>
         </div>
-        <div style={{ marginTop: 4 }}>{snapshot.notes}</div>
-      </section>
+      )}
     </aside>
   );
 }

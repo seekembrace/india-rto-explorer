@@ -1,39 +1,51 @@
-# India Vehicle Registrations & RTO Explorer (Vahan Atlas)
+# Vahan Atlas | India Vehicle Registrations & RTO Explorer (V2.0)
 
-An interactive, map-first web application hosted on **GitHub Pages** that visualizes official Indian vehicle registration data from MoRTH's **Parivahan Analytics** (`analytics.parivahan.gov.in`) alongside real-world RTO office details via keyless Google Maps embeds.
+An independent, map-first web application hosted on **GitHub Pages** that visualises Indian vehicle registration statistics from MoRTH's **Parivahan Analytics** (`analytics.parivahan.gov.in`) alongside RTO office details via keyless Google Maps embeds.
 
-## Features (v1)
+> **Disclaimer:** Vahan Atlas is an independent public data visualisation project. Registration statistics are sourced from MoRTH's Parivahan Analytics platform. This website is not affiliated with or endorsed by the Government of India.
 
-- **Interactive Two-Level India Map (`d3-geo` + TopoJSON):**
-  - **State/UT View:** All 36 Indian States & Union Territories (including Ladakh, J&K, Telangana, and merged DNHDD) with metric switching (**Total Active**, **2026 YTD**, **EV Share %**, **2W Share %**) and quick-jump pills for smaller UTs.
-  - **State Drill-Down & RTO View:** Smooth zoom into any state showing district boundaries, clickable mapped RTO pins, and a filterable directory of active MoRTH offices.
-- **Universal Instant Search:** Search by RTO code (`KA 41`, `MH-12`, `OR-02`, `TG-09`), locality/office name (`Jnanabharathi`), state, or 6-digit pincode (`560110`, `560060`) with keyboard navigation.
-- **Vahan Breakdowns & Trends:** Fuel/EV split (Petrol, Diesel, Electric, CNG/LPG, Hybrid), Vehicle Class split (2W, Cars/LMV, 3W/E-Rickshaw, Commercial/Heavy, Tractor/Agri), interactive annual bar chart, and timeframe filters (**YTD / Last Full Year / 5Y / All-Time**).
-- **Actionable RTO Card:** Authentic `IND` HSRP plate header, keyless Google Maps embed + directions link, address, public counter timings, phone/email, jurisdiction pincodes, and direct links to official Parivahan services (**RC Status**, **e-Challan**, **Fancy Number**, **Sarathi DL**, **State Transport Portal**).
-- **Hybrid Live Data & Graceful Fallback:**
-  - Automatically checks a configurable **Cloudflare Worker CORS proxy** (`worker/`) on every page load for live Parivahan updates.
-  - Gracefully falls back to the latest verified static JSON snapshot (`public/data/snapshot.json`) with a clear **Cached Snapshot** badge and IST **"Last updated"** timestamp when the proxy is unconfigured or upstream blocks requests.
-- **Polish:** Shareable deep-link URLs (`/#KA-41`, `/#MH-12`, `/#KA`), responsive mobile layout, and light/dark mode (`Cartographic Daylight` / `Midnight Atlas`).
+## V2.0 Highlights
 
-## Local Development
+- **Expanded, Validated Data Coverage:**
+  - **36/36 States & Union Territories** with exact per-year (`2022–2026 YTD`), **5-year aggregate**, and **Active Fleet (`timePeriod=2`)** fuel & vehicle class distributions.
+  - **1,403 / 1,676 directory entries verified** with real office-level counts and annual series (**0 unavailable**; non-registering fitness/checkpost facilities, zero-active offices, and state-total fallbacks are explicitly classified in `public/data/coverage.json`, never estimated).
+  - **80 flagship RTO profiles** with full lazy-loaded multi-year (`2022–2026` + Active Fleet) JSON breakdowns under `public/data/rtos/`.
+- **Versioned Dataset Structure (`public/data/`):**
+  - `manifest.json` (schema v2.0.0, dynamic reporting years, independent timestamps, counts)
+  - `national.json`, `states.json`, `rtos.json`, `coverage.json`
+  - `states/<ST>.json` (lazy per-state office summaries)
+  - `rtos/<OFFICE_ID>.json` (lazy individual office breakdowns)
+- **Honest Live-Data Architecture:** Proxy connectivity is separated from data freshness. One-state refreshes never mark all-India aggregates as live; 5 explicit states are supported (`Live`, `Last updated on`, `Partially updated`, `Refreshing`, `Update failed`).
+- **Timeframe Consistency:** Switching between `YTD`, `Previous Year`, `5Y (2022 to 2026 YTD)`, `Active Fleet`, or any individual year updates counts, EV share, 2W share, fuel/class distributions, and rankings consistently. Unavailable periods show `"Data unavailable for this period."` rather than substituting another year or displaying `0%`.
+- **Upgraded Universal Search & Navigation:** Exact-match priority (`KA1` returns `KA-01` first), local full-plate prefix extraction (`KA41AB1234` discards vehicle suffix immediately), historical city aliases (`Bangalore` / `Bengaluru`, `OR-02` / `OD-02`, `TG-09` / `TS-09`, `GA-01` / `GA-07`), `BH series` explainer, typo tolerance, recent searches, and real `pushState` browser Back/Forward history (`#KA-41`, `#KA?metric=evShare`, `#compare=KA-41,KA-05`).
+- **36-State Dynamic Cultural Themes & Vernacular Typography:** Every state/UT applies a researched heritage color palette across backgrounds, maps, and charts alongside its standalone *italic* native-script name and the verified **Karnataka State Flag** (*Haladi-Kempu* 3:2 bicolor).
+- **Analytics, Rankings & Comparison:** Sortable all-36-state rankings with region filter and CSV export, side-by-side comparison of 2 to 5 states/RTOs, and bar/line annual trend charts with data table & CSV download.
+
+## Resolved & Unresolved Code Mappings
+
+| Alias | Resolved VAHAN Office | Note |
+|---|---|---|
+| `GA-01` | `GA-07` | Panaji private prefix vs VAHAN admin office ID |
+| `WB-02` | `WB-01` | PVD Kolkata Beltala private car prefix vs admin ID |
+| `WB-06` | `WB-05` | Kasba ARTO private car prefix vs admin ID |
+| `OR-*` | `OD-*` | Upstream Parivahan code for Odisha |
+| `TG-*` | `TS-*` | Upstream Parivahan code for Telangana |
+| `AP-39` | Unresolved | Statewide Andhra Pradesh registration prefix; not mapped to a single office |
+
+## Development & Verification
 
 ```bash
 npm install
 npm run dev
+npm run typecheck   # TypeScript verification
+npm run test        # Vitest unit tests
+npm run test:data   # Mandatory reconciliation & coverage validator
+npm run build       # Production build (dist/)
 ```
 
-To refresh the verified snapshot from MoRTH Parivahan Analytics directly (best run on a residential connection if datacenter IPs are blocked):
+To refresh datasets directly from MoRTH Parivahan Analytics (best on a residential connection):
 
 ```bash
 node scripts/sync_vahan.mjs
+npm run test:data
 ```
-
-## Live CORS Proxy (Optional)
-
-See [`worker/README.md`](worker/README.md) to deploy the included zero-cost Cloudflare Worker proxy and wire it via the in-app **Settings** modal or the `VITE_PROXY_URL` repository variable.
-
-## Attribution & Data Notes
-
-- Data sourced from the **Ministry of Road Transport and Highways (MoRTH) / National Informatics Centre (NIC) — [Parivahan Analytics Portal](https://analytics.parivahan.gov.in/analytics/publicdashboard/vahan)**, reproduced with attribution under the [Parivahan Analytics Copyright Policy](https://analytics.parivahan.gov.in/analytics/copyright).
-- India state & district boundaries from `udit-001/india-maps-data` (TopoJSON).
-- Upstream Parivahan Analytics API notes: `OD` maps to `OR` (Odisha) and `TS` maps to `TG` (Telangana) upstream; `monthlyCountList` is currently `null` on the public JSON API, so timeframes reflect YTD, last full year, 5-year, and all-time totals.

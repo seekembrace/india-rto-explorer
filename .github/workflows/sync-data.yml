@@ -17,17 +17,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Pull latest Parivahan Analytics snapshot
+      - name: Pull latest Parivahan Analytics V2.0 snapshot
+        id: sync
         continue-on-error: true
         run: node scripts/sync_vahan.mjs
-      - name: Commit updated snapshot if changed
+      - name: Validate dataset integrity before committing
+        if: steps.sync.outcome == 'success'
+        run: npm run test:data
+      - name: Commit validated snapshot if changed
+        if: steps.sync.outcome == 'success'
         run: |
-          if [ -n "$(git status --porcelain public/data/snapshot.json public/data/rtos.json)" ]; then
+          if [ -n "$(git status --porcelain public/data/)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add public/data/snapshot.json public/data/rtos.json
-            git commit -m "data: refresh Parivahan Vahan snapshot"
+            git add public/data/
+            git commit -m "data: refresh validated Parivahan Vahan V2.0 snapshot"
             git push
           else
-            echo "No snapshot changes (or upstream blocked datacenter IP — existing snapshot preserved)."
+            echo "No snapshot changes detected."
           fi

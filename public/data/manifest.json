@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "2.0.0",
+  "version": "2026-12-28T05:01:06.498Z",
+  "source": "parivahan-snapshot",
+  "sourceLabel": "MoRTH Parivahan Analytics (Vahan)",
+  "sourceUrl": "https://analytics.parivahan.gov.in/analytics/publicdashboard/vahan",
+  "copyrightUrl": "https://analytics.parivahan.gov.in/analytics/copyright",
+  "ytdYear": 2026,
+  "prevYear": 2025,
+  "fiveYearRange": [
+    2022,
+    2026
+  ],
+  "timestamps": {
+    "national": "2026-12-28T05:01:06.498Z",
+    "states": "2026-12-28T05:01:06.498Z",
+    "directory": "2026-12-28T05:01:06.498Z",
+    "rtos": "2026-12-28T05:01:06.498Z"
+  },
+  "staleStates": [],
+  "failedStates": [],
+  "counts": {
+    "states": 36,
+    "offices": 1676,
+    "rtosWithStats": 1403,
+    "rtosWithFullBreakdowns": 80
+  }
+}
