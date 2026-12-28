@@ -30,9 +30,18 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Check Karnataka data availability from hosted runner
+      - name: Check public Karnataka office statistics in a disposable checkout
+        if: github.ref == 'refs/heads/fix/vahan-2.1'
         run: |
-          curl -fsSL --max-time 25 'https://analytics.parivahan.gov.in/analytics/json_rtos?stateCode=KA' | jq 'if type=="array" then length else error("Unexpected response") end'
+          node scripts/sync_vahan.mjs --bootstrap-ka
+          node scripts/validate_data.mjs
+          node --input-type=module <<'JS'
+          import {readFileSync,readdirSync} from 'node:fs'
+          for (const f of readdirSync('public/data/rtos').filter(f=>/^KA-\d+\.json$/.test(f))) {
+            const {officeId,series,totalActive,fetchedAt,fuelByYear,classByYear}=JSON.parse(readFileSync('public/data/rtos/'+f))
+            console.log('KA_STAT '+JSON.stringify({officeId,series,totalActive,fetchedAt,fuelByYear,classByYear}))
+          }
+          JS
       - run: npm ci
       - run: npm run lint
       - name: Check typography

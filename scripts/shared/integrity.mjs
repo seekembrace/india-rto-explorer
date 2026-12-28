@@ -6,7 +6,7 @@ import {FUEL_KEYS, CLASS_KEYS} from './classify.mjs';
 
 const codes = 'AN AR AS AP BR CG DD CH DL GA GJ HP HR JK JH KA KL LA ML MN MH LD NL MP MZ OD RJ PB PY SK TN UK TR TS UP WB'.split(' ').sort();
 const metrics = ['totalActive','ytdCount','prevYearCount','fiveYearCount'];
-function checks(x,year,id,deep) {
+export function checks(x,year,id,deep) {
   assert.equal(x.ytdYear,year,id);
   assert.equal(x.prevYear,year-1,id);
   assert.deepEqual(x.fiveYearRange,[year-4,year],id);

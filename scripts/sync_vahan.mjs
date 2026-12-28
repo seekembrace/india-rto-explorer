@@ -19,6 +19,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {checks} from './shared/integrity.mjs';
 import {execFileSync} from 'node:child_process';
 import {client, count, current, publish, read, restore} from './shared/recovery.mjs';
 import { fileURLToPath } from 'node:url';
@@ -609,7 +610,48 @@ async function main() {
   console.log(`Class sum (Active): ${sumBucketValues(national.vehicleClass.active).toLocaleString('en-IN')}`);
 }
 
-main().catch((err) => {
+async function expandKarnataka() {
+  await fs.mkdir(checkpoint,{recursive:true});
+  const root=await current(OUT_DIR);
+  const manifest=await read(root,'manifest');
+  if (manifest.ytdYear!==CURRENT_YEAR || root!==OUT_DIR) throw Error('Initial enrichment only supports the original same-year release');
+  const directory=await read(root,'rtos');
+  const coverage=await read(root,'coverage');
+  const state=await read(root,'states/KA');
+  const targets=directory.rtos.filter(r=>r.stateCode==='KA' && r.dataStatus==='verified' && !r.hasDetailFile);
+  let added=0, consecutive=0;
+  const write=(name,data)=>fs.writeFile(path.join(root,name+'.json'),JSON.stringify(data));
+  for (const entry of targets) {
+    const id=entry.officeId;
+    try {
+      const counts=await fetchCountAndSeries('KA',entry.vahanCode);
+      if(!counts.totalActive || counts.totalActive===(await read(root,'states')).states.KA.totalActive) throw Error('Rejected active count');
+      const detail={...state.offices[id],...counts,...await fetchFullBreakdowns('KA',entry.vahanCode),hasFullBreakdown:true,fetchedAt:new Date().toISOString()};
+      checks(detail,CURRENT_YEAR,id,true);
+      await write('rtos/'+id,detail);
+      state.offices[id]={...state.offices[id],...counts,fetchedAt:detail.fetchedAt};
+      for (const k of ['totalActive','ytdCount','prevYearCount','fiveYearCount']) entry[k]=counts[k];
+      entry.hasDetailFile=true;
+      added++;
+      consecutive=0;
+      console.log('Validated',id);
+    } catch (err) {
+      console.warn(id,err.message);
+      if (++consecutive>=4) break;
+    }
+  }
+  if(!added) throw Error('No profiles added');
+  manifest.counts.rtosWithFullBreakdowns+=added;
+  coverage.byState.KA.fullBreakdowns+=added;
+  coverage.summary.withFullBreakdowns+=added;
+  await write('states/KA',state);
+  await write('rtos',directory);
+  await write('coverage',coverage);
+  await write('manifest',manifest);
+  console.log('Validated new details:',added);
+}
+
+(process.argv.includes('--bootstrap-ka') ? expandKarnataka() : main()).catch((err) => {
   console.error('Sync aborted:', err.message);
   process.exit(1);
 });
