@@ -6,11 +6,17 @@ on:
     - cron: '30 3 * * 0'
   workflow_dispatch:
 
+concurrency: vahan-sync
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   sync:
+    if: github.ref == 'refs/heads/main'
+    outputs:
+      revision: ${{ steps.publish.outputs.revision }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,12 +25,14 @@ jobs:
           node-version: 22
       - name: Pull latest Parivahan Analytics V2.0 snapshot
         id: sync
-        continue-on-error: true
-        run: node scripts/sync_vahan.mjs
+        run: |
+          echo "Attempted $(date -u)" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/sync_vahan.mjs
       - name: Validate dataset integrity before committing
         if: steps.sync.outcome == 'success'
         run: npm run test:data
-      - name: Commit validated snapshot if changed
+      - id: publish
+        name: Commit validated snapshot if changed
         if: steps.sync.outcome == 'success'
         run: |
           if [ -n "$(git status --porcelain public/data/)" ]; then
@@ -32,7 +40,16 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add public/data/
             git commit -m "data: refresh validated Parivahan Vahan V2.0 snapshot"
-            git push
+            git push origin HEAD:main
+            echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           else
             echo "No snapshot changes detected."
           fi
+      - if: failure()
+        run: echo 'Sync failed. Check logs. No new dataset deployed.' >> "$GITHUB_STEP_SUMMARY"
+  publish:
+    needs: sync
+    if: needs.sync.outputs.revision != ''
+    uses: ./.github/workflows/pages.yml
+    with:
+      revision: ${{ needs.sync.outputs.revision }}
