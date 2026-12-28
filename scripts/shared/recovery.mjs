@@ -61,6 +61,7 @@ export async function current(root) {
 
 export async function publish(root, stage, validate) {
   await validate(stage);
+  const previous = await current(root);
   const id = randomUUID();
   const dataset = 'versions/'+id;
   const pointer = path.join(root,'.manifest-'+id);
@@ -69,6 +70,18 @@ export async function publish(root, stage, validate) {
   await fs.rename(stage,path.join(root,dataset));
   await fs.writeFile(pointer, JSON.stringify({...manifest,dataset},null,2));
   await fs.rename(pointer,path.join(root,'manifest.json'));
+  // Only expire generated snapshots that have had a full week to drain old tabs.
+  const versions=path.join(root,'versions');
+  for (const dir of await fs.readdir(versions,{withFileTypes:true})) {
+    if(!dir.isDirectory() || !/^[0-9a-f-]{36}$/.test(dir.name) || dir.name===id) continue;
+    const candidate=path.join(versions,dir.name);
+    if(candidate===previous) continue;
+    try {
+      const archived=await read(candidate,'manifest');
+      if(archived.source==='parivahan-snapshot' && Date.parse(archived.version)<Date.now()-7*86400000)
+        await fs.rm(candidate,{recursive:true});
+    } catch(err) { console.warn('Kept older snapshot',err.message); }
+  }
 }
 
 export async function restore(root, state, year) {

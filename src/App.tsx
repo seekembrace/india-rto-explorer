@@ -186,6 +186,8 @@ export default function App() {
     try {
       const ds = await loadSnapshotDataset(forceBust);
       if (request !== initialRequest.current) return;
+      setSelectedRtoDetail(null);
+      setStateOffices({});
       setManifest(ds.manifest);
       setNational(ds.national);
       setStates(ds.states);

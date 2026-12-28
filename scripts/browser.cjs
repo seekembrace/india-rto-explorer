@@ -16,6 +16,41 @@ const assert = require('node:assert/strict');
         await page.locator('#universal-search').fill('KA1');
         await page.getByRole('option').first().waitFor({timeout:3000});
         assert.match(await page.getByRole('option').first().innerText(), /KA-01/);
+        if (width===1366 && colorScheme==='light') {
+          const base='http://localhost:4176/';
+          await page.goto(base+'#HP-01');
+          await page.getByText('Code not found:',{exact:true}).waitFor({timeout:5000});
+          await page.addInitScript(()=>localStorage.setItem('rto_explorer_proxy_url',location.origin+'/test-proxy'));
+          const requests=[];
+          await page.route('**/test-proxy/**',async route=>{
+            const url=new URL(route.request().url());
+            requests.push(url.pathname);
+            if(url.pathname.endsWith('/health')) return route.fulfill({json:{ok:true}});
+            return route.fulfill({status:503,json:{error:'offline'}});
+          });
+          const loaded = page.waitForResponse(r=>r.url().includes('/rtos/KA-41.json'),{timeout:6000});
+          await page.goto(base+'?test=1#KA-41');
+          const refresh=page.getByRole('button',{name:'Refresh data'});
+          await loaded;
+          await refresh.click();
+          await page.getByText(/KA-41 update failed/).waitFor({timeout:5000});
+          assert(requests.includes('/test-proxy/api/state-summary'));
+          assert(!requests.includes('/test-proxy/api/count'));
+          let release;
+          const hold=new Promise(resolve=>{release=resolve;});
+          await page.route('**/test-proxy/api/state-summary*',async route=>{
+            await hold;
+            await route.fulfill({json:{total:9876543,series:[]}}).catch(()=>{});
+          });
+          const started=page.waitForRequest('**/test-proxy/api/state-summary*');
+          await refresh.click();
+          await started;
+          await page.goto(base+'?test=1#KA-05');
+          await page.getByText(/Bengaluru South/).first().waitFor({timeout:5000});
+          release();
+          await page.waitForLoadState('networkidle');
+          assert(!((await page.locator('body').innerText()).includes('98,76,543')));
+        }
         assert.deepEqual(errors, []);
         await page.close();
       }
