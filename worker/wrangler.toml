@@ -1,0 +1,7 @@
+name = "india-rto-explorer-proxy"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Restrict to your GitHub Pages origin in production, e.g. "https://seekembrace.github.io"
+ALLOWED_ORIGIN = "*"

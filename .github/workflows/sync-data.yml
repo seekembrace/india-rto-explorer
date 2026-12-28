@@ -1,0 +1,33 @@
+name: Sync Vahan Snapshot
+
+on:
+  schedule:
+    # Weekly Sunday 03:30 UTC (09:00 IST)
+    - cron: '30 3 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pull latest Parivahan Analytics snapshot
+        continue-on-error: true
+        run: node scripts/sync_vahan.mjs
+      - name: Commit updated snapshot if changed
+        run: |
+          if [ -n "$(git status --porcelain public/data/snapshot.json public/data/rtos.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/data/snapshot.json public/data/rtos.json
+            git commit -m "data: refresh Parivahan Vahan snapshot"
+            git push
+          else
+            echo "No snapshot changes (or upstream blocked datacenter IP — existing snapshot preserved)."
+          fi
