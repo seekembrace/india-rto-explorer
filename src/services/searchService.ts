@@ -1,3 +1,4 @@
+import { SERIES } from '../data/series';
 import type { RtoDirectoryEntry } from '../types';
 import { STATES_META } from '../data/statesMeta';
 import { CURATED_RTOS } from '../data/curatedRtos';
@@ -102,11 +103,7 @@ export function searchDirectory(
         code: targetId,
         stateCode: parsed.stateCode,
         title: `${targetId} not listed as a VAHAN office`,
-        subtitle: targetId === 'WB-02' || targetId === 'WB-06'
-          ? 'PVD Kolkata lists this non-transport registration series separately from two-wheelers. No prefix-specific count is confirmed.'
-          : targetId === 'HP-01'
-            ? 'Himachal Pradesh identifies this series for contract carriages. No unique Shimla office mapping is confirmed.'
-            : 'No confirmed administrative office mapping. Search by locality or office name.',
+        subtitle: SERIES[targetId]?.note || 'No confirmed administrative office mapping. Search by locality or office name.',
         score: 500,
       });
     }

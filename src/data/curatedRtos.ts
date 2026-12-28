@@ -26,6 +26,181 @@ export interface CuratedRtoMeta {
  *   - AP-16 (Vijayawada RTA) replaces AP-39 (AP-39 is a statewide registration series)
  */
 export const CURATED_RTOS: Record<string, CuratedRtoMeta> = {
+  'AR-01': {
+    "code": "AR-01",
+    "displayName": "Itanagar Capital Region",
+    "locality": "Itanagar",
+    "address": "Inter state truck terminal office, Lekhi, Arunachal Pradesh 791110",
+    "placeId": "ChIJ0xKN8fEBRDcRuScwjAV7iQI",
+    "pincodes": [
+      "791110"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "DTO office Lekhi, Inter state truck terminal office, Lekhi, Arunachal Pradesh 791110",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'DD-01': {
+    "code": "DD-01",
+    "displayName": "Silvassa",
+    "locality": "Silvassa",
+    "address": "Dadra and Nagar Haveli and Daman and Diu 396235",
+    "placeId": "ChIJt36olL_M4DsRwo9H7PkKdp0",
+    "pincodes": [
+      "396235"
+    ],
+    "coords": [
+      72.97069,
+      20.26706
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Silvassa RTO OFFICE, 7X8C+R79, Dadra and Nagar Haveli and Daman and Diu 396235, India",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'HP-63': {
+    "code": "HP-63",
+    "displayName": "RTO Shimla",
+    "locality": "Shimla",
+    "address": "Hari Mandir, RTO Office Shimla, Cart Rd, Chaura Maidan, Shimla, Himachal Pradesh 171004",
+    "placeId": "ChIJZUm-9eF4BTkReEqlL2gJ0O8",
+    "pincodes": [
+      "171004"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Regional Transport Office, Hari Mandir, RTO Office Shimla, Cart Rd, Chaura Maidan, Shimla, Himachal Pradesh 171004, India",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'LD-01': {
+    "code": "LD-01",
+    "displayName": "Kavaratti",
+    "locality": "Kavaratti",
+    "address": "Kavaratti, Lakshadweep 682555",
+    "placeId": "ChIJN5uyRwZLnjsRG0hTSOgXdq4",
+    "pincodes": [
+      "682555"
+    ],
+    "coords": [
+      72.64081,
+      10.56506
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Road Transport Office, HJ8R+28H, Kavaratti, Lakshadweep 682555, India",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'ML-05': {
+    "code": "ML-05",
+    "displayName": "Shillong",
+    "locality": "Shillong",
+    "address": "Lachumiere, Shillong, Meghalaya 793001",
+    "placeId": "ChIJx_lirZB-UDcRbLfQP77sJs8",
+    "contactSource": "https://megtransport.gov.in/gro.html",
+    "email": "dto.shillong@gmail.com",
+    "pincodes": [
+      "793001"
+    ],
+    "coords": [
+      91.88544,
+      25.56856
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "District Transport Office, HV9P+C5R, Lachumiere, Shillong, Meghalaya 793001, India",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'MN-01': {
+    "code": "MN-01",
+    "displayName": "Imphal West",
+    "locality": "Imphal",
+    "address": "Babupara, Imphal, Manipur 795001",
+    "placeId": "ChIJ-7Mu-1MmSTcRhNDBwG76k68",
+    "pincodes": [
+      "795001"
+    ],
+    "coords": [
+      93.94131,
+      24.79956
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "DTO,IMPHAL WEST, QWXR+RGG, Babupara, Imphal, Manipur 795001, India",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'MZ-01': {
+    "code": "MZ-01",
+    "displayName": "Aizawl DTO",
+    "locality": "Aizawl",
+    "address": "Chaltlang-Bawngkawn Rd, Chaltlang, Aizawl, Mizoram 796012",
+    "placeId": "ChIJMXTKnzDrTTcRHSCjQj47hp4",
+    "contactSource": "https://transport.mizoram.gov.in/uploads/attachments/2022/05/b6e09a79a8f3b731eb4ecf7c4da7c248/citizens-charter-transport-department-2022.pdf#page=9",
+    "phone": "0389-2318239",
+    "pincodes": [
+      "796012"
+    ],
+    "coords": [
+      92.72456,
+      23.75131
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "DTO, Aizawl, QP2F+GR6, Chaltlang-Bawngkawn Rd, Chaltlang, Aizawl, Mizoram 796012, India",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'NL-01': {
+    "code": "NL-01",
+    "displayName": "Kohima RTO",
+    "locality": "Kohima",
+    "address": "Kohima, Nagaland 797004",
+    "placeId": "ChIJD75qxaYhRjcRvadEWMseczM",
+    "pincodes": [
+      "797004"
+    ],
+    "coords": [
+      94.10556,
+      25.71206
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Regional Transport Office, P464+R6W, Kohima, Nagaland 797004, India",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'PB-02': {
+    "code": "PB-02",
+    "displayName": "RTO Amritsar",
+    "locality": "Amritsar",
+    "address": "Goal Bagh, Amritsar, Punjab 143001",
+    "placeId": "ChIJbV9XPgllGTkR6H4c70TYvgU",
+    "contactSource": "https://punjab.gov.in/government/departments/department-of-transport/",
+    "phone": "0183-2565244",
+    "pincodes": [
+      "143001"
+    ],
+    "coords": [
+      74.86419,
+      31.62919
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Road Transport Office, Amritsar (RTO Amritsar), JVH7+MMM, Goal Bagh, Amritsar, Punjab 143001, India",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+  'TR-01': {
+    "code": "TR-01",
+    "displayName": "West Tripura Jtc",
+    "locality": "Agartala",
+    "address": "Transport Bhawan, Banamalipur, Abhay Nagar, Agartala, Tripura 799001",
+    "placeId": "ChIJVavf8QX0UzcRQrzYGPDFhvs",
+    "pincodes": [
+      "799001"
+    ],
+    "coordStatus": "approximate",
+    "mapsQuery": "Office Of The Joint Transport Commissioner Parivahan Bhawan, Transport Bhawan, Banamalipur, Abhay Nagar, Agartala, Tripura 799001, India",
+    "sourceNote": "Map listing. Confirm the counter location before travelling.",
+    "lastVerified": "2026-12-28"
+  },
+
   'KA-01': {
     "code": "KA-01",
     "displayName": "Bengaluru Central (HSR Layout / Koramangala) RTO",

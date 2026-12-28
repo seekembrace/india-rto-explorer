@@ -1,3 +1,4 @@
+import { SERIES } from '../data/series';
 import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -482,7 +483,7 @@ export function InspectorPanel({
                   {curated && (
                     <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 2 }}>
                       {curated.coords ? 'Map pin · '+curated.coordStatus : 'No confirmed pin'} · {curated.sourceNote} · {curated.lastVerified}
-                      {curated.contactSource ? <div><a className="text-link" href={curated.contactSource} target="_blank" rel="noreferrer">District contact directory ↗</a></div> : curated.placeId && curated.phone ? <div>Phone from map listing. Confirm before travel.</div> : null}
+                      {curated.contactSource ? <div><a className="text-link" href={curated.contactSource} target="_blank" rel="noreferrer">Government contact directory ↗</a></div> : curated.placeId && curated.phone ? <div>Phone from map listing. Confirm before travel.</div> : null}
                     </div>
                   )}
                 </div>
@@ -720,17 +721,19 @@ export function InspectorPanel({
                 <li key={m.alias}><strong>{m.alias} → {m.officeId}:</strong> {m.note}</li>
               ))}
               {coverage.unresolvedCodes.map((u) => (
-                <li key={u.code}><strong>{u.code} (unresolved):</strong> {u.note}</li>
+                <li key={u.code}><strong>{u.code} (unresolved):</strong> {SERIES[u.code]?.note || u.note} {SERIES[u.code]?.source && <a className="text-link" href={SERIES[u.code].source} target="_blank" rel="noreferrer">Source ↗</a>}</li>
               ))}
             </ul>
           </section>
 
           <section className="panel-section">
-            <h2 className="section-title" style={{ marginBottom: 6 }}>Timestamps</h2>
+            <h2 className="section-title" style={{ marginBottom: 6 }}>Update schedule</h2>
+            <p>Daily at 9 AM IST, the site requests state totals and a rotating group of office profiles. Sunday includes the directory. Each office shows its own retrieval time. Updates can be delayed.</p>
             <div style={{ fontSize: 11.5, display: 'grid', gridTemplateColumns: '1fr auto', gap: '3px 12px' }}>
               <span>National aggregate</span><span className="tabular">{formatDateTimeIST(manifest.timestamps.national)}</span>
               <span>States dataset</span><span className="tabular">{formatDateTimeIST(manifest.timestamps.states)}</span>
               <span>Office directory</span><span className="tabular">{formatDateTimeIST(manifest.timestamps.directory)}</span>
+              <span>Latest office batch</span><span className="tabular">{formatDateTimeIST(manifest.timestamps.rtos)}</span>
               <span>Schema version</span><span className="tabular">v{manifest.schemaVersion}</span>
             </div>
           </section>

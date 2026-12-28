@@ -1,3 +1,4 @@
+import { CURATED_RTOS } from '../data/curatedRtos';
 import { describe, expect, it } from 'vitest';
 import { parseRtoInput } from '../utils/rtoCodes';
 import {
@@ -152,5 +153,20 @@ it('explains registration series without assigning another office total',()=>{
     const result=searchDirectory(code,SAMPLE_RTOS)[0];
     expect(result?.group).toBe('info');
     expect(result?.code).toBe(code);
+  }
+});
+
+it('keeps map links distinct from approximate pins and contact sources',()=>{
+  const records=Object.values(CURATED_RTOS);
+  expect(new Set(records.map(r=>r.code.slice(0,2))).size).toBe(36);
+  expect(records.filter(r=>r.code.startsWith('KA-') && r.placeId).length).toBeGreaterThanOrEqual(67);
+  for (const r of records) {
+    if(r.contactSource) expect(new URL(r.contactSource).hostname).toMatch(/\.(gov|nic)\.in$/);
+    if(r.coords) {
+      expect(r.coords[0]).toBeGreaterThan(67);
+      expect(r.coords[0]).toBeLessThan(98);
+      expect(r.coords[1]).toBeGreaterThan(6);
+      expect(r.coords[1]).toBeLessThan(38);
+    }
   }
 });

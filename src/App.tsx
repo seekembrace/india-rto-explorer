@@ -69,6 +69,7 @@ function parseRouteHash(directory: RtoDirectoryEntry[], ytdYear: number, prevYea
   }
 
   if (pathPart==='coverage') return { stateCode:null,rtoCode:null,invalidCode:null,tab:'sources' };
+  const tab = params.get('tab')==='coverage' ? 'sources' as const : undefined;
   // Handle #compare=KA-41,KA-05
   if (pathPart.toLowerCase().startsWith('compare=')) {
     const codes = pathPart
@@ -84,7 +85,7 @@ function parseRouteHash(directory: RtoDirectoryEntry[], ytdYear: number, prevYea
   if (parsed.kind === 'exact_code' && parsed.officeId) {
     const found = directory.find((r) => r.officeId === parsed.officeId);
     if (found) {
-      return { stateCode: found.stateCode, rtoCode: found.officeId, invalidCode: null, metric, timeframe };
+      return { stateCode: found.stateCode, rtoCode: found.officeId, invalidCode: null, metric, timeframe, tab };
     }
     if (directory.length > 0) {
       return { stateCode: null, rtoCode: null, invalidCode: pathPart.toUpperCase(), metric, timeframe };
@@ -93,7 +94,7 @@ function parseRouteHash(directory: RtoDirectoryEntry[], ytdYear: number, prevYea
 
   const st = resolveStatePrefix(pathPart.toUpperCase());
   if (STATE_BY_CODE.has(st)) {
-    return { stateCode: st, rtoCode: null, invalidCode: null, metric, timeframe };
+    return { stateCode: st, rtoCode: null, invalidCode: null, metric, timeframe, tab };
   }
 
   return { stateCode: null, rtoCode: null, invalidCode: pathPart.toUpperCase(), metric, timeframe };
@@ -104,6 +105,7 @@ function buildHash(stateCode: string | null, rtoCode: string | null, metric: Map
   const base = activeTab==='compare' && compare.length ? 'compare='+compare.join(',') : rtoCode || stateCode || '';
   if (!base) return '';
   const qs = new URLSearchParams();
+  if (activeTab==='sources') qs.set('tab','coverage');
   if (metric !== 'total') qs.set('metric', metric);
   if (timeframe === 'prev') qs.set('year','prev');
   else if (timeframe === 'fiveYear') qs.set('year', '5y');
@@ -522,7 +524,10 @@ export default function App() {
             timeframe={timeframe}
             activeTab={activeTab}
             compareCodes={compareCodes}
-            onTabChange={setActiveTab}
+            onTabChange={tab=>{
+              setActiveTab(tab);
+              if (tab==='sources' || activeTab==='sources') pushRoute(selectedStateCode,selectedRtoCode,metric,timeframe,compareCodes,tab);
+            }}
             onTimeframeChange={handleTimeframeChange}
             onSelectState={handleSelectState}
             onSelectRto={(officeId) => handleSelectRto(officeId)}

@@ -202,6 +202,21 @@ export function IndiaMap({
     return { projection: proj, pathGen: geoPath(proj) };
   }, [topo, selectedFeature, size]);
 
+  // Centre the actual projected pin when opening an office from search or the directory.
+  useEffect(() => {
+    if (!selectedFeature || !selectedRtoCode) return;
+    const coord = CURATED_RTOS[selectedRtoCode]?.coords;
+    const point = coord && projection(coord);
+    if (!point) {
+      setZoom(1);
+      setPan({x:0,y:0});
+      return;
+    }
+    const scale = 2.5;
+    setZoom(scale);
+    setPan({x:(size.width/2-point[0])*scale,y:(size.height/2-point[1])*scale});
+  },[selectedFeature,selectedRtoCode,projection,size]);
+
   const stateRtoPins = useMemo(() => {
     if (!selectedStateCode) return [];
     const list = Object.values(CURATED_RTOS).filter((r) => r.coords && r.code.startsWith(`${selectedStateCode}-`));
@@ -211,6 +226,12 @@ export function IndiaMap({
       return aTop - bTop;
     });
   }, [selectedStateCode, selectedRtoCode, hoverPin]);
+
+  function changeZoom(step:number) {
+    const next=Math.max(1,Math.min(10,zoom+step));
+    setPan(p=>next===1?{x:0,y:0}:{x:p.x*next/zoom,y:p.y*next/zoom});
+    setZoom(next);
+  }
 
   const hoveredState = hover ? states[hover.stateCode] : undefined;
   const selectedStateMeta = selectedStateCode ? STATE_BY_CODE.get(selectedStateCode) : undefined;
@@ -222,7 +243,7 @@ export function IndiaMap({
       onWheel={(e) => {
         if (!topo) return;
         e.preventDefault();
-        setZoom((z) => Math.max(0.85, Math.min(10, +(z + (e.deltaY < 0 ? 0.25 : -0.25)).toFixed(2))));
+        changeZoom(e.deltaY < 0 ? 0.25 : -0.25);
       }}
       onPointerDown={(e) => {
         if (zoom <= 1 || (e.target as HTMLElement).closest('button, select, .map-overlay-top, .map-overlay-bottom, .map-zoom-controls')) return;
@@ -321,10 +342,10 @@ export function IndiaMap({
 
       {/* Floating Zoom Controls */}
       <div className="map-zoom-controls" aria-label="Map zoom controls">
-        <button type="button" onClick={() => setZoom((z) => Math.min(10, +(z + 0.35).toFixed(2)))} title="Zoom in" aria-label="Zoom in">
+        <button type="button" onClick={() => changeZoom(0.5)} title="Zoom in" aria-label="Zoom in">
           <Plus size={14} />
         </button>
-        <button type="button" onClick={() => setZoom((z) => Math.max(0.85, +(z - 0.35).toFixed(2)))} title="Zoom out" aria-label="Zoom out">
+        <button type="button" onClick={() => changeZoom(-0.5)} title="Zoom out" aria-label="Zoom out">
           <Minus size={14} />
         </button>
         <button

@@ -1,15 +1,19 @@
-# Vahan Atlas | India Vehicle Registrations & RTO Explorer (V2.0.1)
+# Vahan Atlas | India Vehicle Registrations & RTO Explorer (V2.1)
 
 An independent, map-first web application hosted on **GitHub Pages** that visualises Indian vehicle registration statistics from MoRTH's **Parivahan Analytics** (`analytics.parivahan.gov.in`) alongside RTO office details via keyless Google Maps embeds.
 
 > **Disclaimer:** Vahan Atlas is an independent public data visualisation project. Registration statistics are sourced from MoRTH's Parivahan Analytics platform. This website is not affiliated with or endorsed by the Government of India.
 
-## V2.0 Highlights
+## V2.1 Highlights
+
+[Coverage dashboard](https://seekembrace.github.io/india-rto-explorer/#coverage) · [Karnataka coverage](https://seekembrace.github.io/india-rto-explorer/#KA?tab=coverage) · [Compare two newly added profiles](https://seekembrace.github.io/india-rto-explorer/#compare=KA-06,KA-07?year=5y)
+
+At release, 67 of 72 Karnataka records have positive counts. All 67 have fuel and class profiles for the five reporting years and active fleet. The other five report zero active vehicles. Place IDs link to map listings. Locality PIN codes do not establish jurisdiction. New pins are approximate, including those reconstructed from local Plus Codes. Where available, each sourced contact links to its government directory. Check the source before travelling.
 
 - **Expanded, Validated Data Coverage:**
   - **36/36 States & Union Territories** with exact per-year (`2022–2026 YTD`), **5-year aggregate**, and **Active Fleet (`timePeriod=2`)** fuel & vehicle class distributions.
   - **1,403 / 1,676 directory entries verified** with real office-level counts and annual series (**0 unavailable**; non-registering fitness/checkpost facilities, zero-active offices, and state-total fallbacks are explicitly classified in `public/data/coverage.json`, never estimated).
-  - **80 flagship RTO profiles** with full lazy-loaded multi-year (`2022–2026` + Active Fleet) JSON breakdowns under `public/data/rtos/`.
+  - **135 RTO profiles at release** with full lazy-loaded multi-year (`2022–2026` + Active Fleet) JSON breakdowns under `public/data/rtos/`.
 - **Versioned Dataset Structure (`public/data/`):**
   - `manifest.json` (schema v2.0.0, dynamic reporting years, independent timestamps, counts)
   - `national.json`, `states.json`, `rtos.json`, `coverage.json`
@@ -53,7 +57,7 @@ npm run test:data
 
 Follow the optional dataset path in public/data/manifest.json relative to public/data. When omitted, the original files at the root are active. Each new sync stages a separate version, validates it and switches the manifest by rename. Roll back by reverting the snapshot commit. The original dataset is retained for compatibility. Files in previous versions are historical and never merged into a fresh version.
 
-The weekly workflow calls Pages with the validated commit, checks the deployed revision and compares the live manifest byte for byte. Failed retrievals retain complete states with their original timestamps. A reporting year mismatch or loss of all fresh states blocks publication. See the Actions summary for each attempt.
+The daily workflow calls Pages with the validated commit, checks the deployed revision and compares the live manifest byte for byte. Failed retrievals retain complete states with their original timestamps. A reporting year mismatch or loss of all fresh states blocks publication. See the Actions summary for each attempt.
 
 VAHAN_CONCURRENCY limits simultaneous upstream requests (default 3, maximum 6). Same-day retries in the same workspace reuse completed requests in .vahan-cache until success. For a malformed response clear the affected checkpoint before retrying. A new hosted runner starts fresh. Counts are snapshot observations. The validator reports small active fleet discrepancies (one vehicle per state at most, five nationally) and rejects office-level differences.
 
@@ -62,3 +66,7 @@ VAHAN_CONCURRENCY limits simultaneous upstream requests (default 3, maximum 6). 
 - [West Bengal Transport Department](https://transport.wb.gov.in/governance-services/vehicle-registration/) groups WB-02 and WB-06 under PVD Kolkata, separately from the two-wheeler series. Its table does not establish that the WB-01 and WB-05 VAHAN counts represent these prefixes.
 - [Himachal Pradesh Motor Vehicles Rules, page 46](https://himachal.nic.in/ControlsAsync/ViewFTPFile?qs=KI3gZ53zz1yE7zQVTWhaOzP%2Beb3cLZ68p63GiWXU6hxPv4lhhQJE0Stvwql6uwkP3VAH53czogHOU17S%2F3Oew%2F2KaNIppPfG#page=58) identify HP-01 in connection with contract carriages. A unique Shimla office has not been established.
 - GA-01 remains unresolved pending an official link to a VAHAN reporting unit.
+
+Scheduled at 03:30 UTC (09:00 IST). Monday to Saturday use `node scripts/sync_vahan.mjs --daily`. Sundays and reporting year transitions refresh the directory and all base counts except complete profiles carried forward as a unit. On same-year runs, up to 20 missing profiles enter the expansion queue alongside the oldest 20 detailed records (120 on full runs). Rate limiting, incomplete state returns or failed checks can delay publication. The previous snapshot stays active if validation fails.
+
+Individual office cards use their own observation timestamps. State totals and district boundaries do not imply an office jurisdiction. The Coverage view distinguishes listed addresses, approximate or verified pins, government contact links and statistical profiles.

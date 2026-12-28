@@ -33,7 +33,7 @@ export function CoverageTable({states,directory,selected,onSelect}:Props) {
       <option value="counts">Positive registration counts</option>
       <option value="addresses">Listed addresses</option>
       <option value="pins">Map pins, including approximate</option>
-      <option value="contacts">District-sourced contacts</option>
+      <option value="contacts">Government-sourced contacts</option>
     </select>
     <strong style={{fontSize:21,color:'var(--text)'}}>{count.toLocaleString('en-IN')} / {directory.length.toLocaleString('en-IN')}</strong> across India
     <p style={{margin:'4px 0 10px'}}>Includes every directory entry, even non-registering facilities. A map listing does not establish jurisdiction.</p>
