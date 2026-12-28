@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({channel:'chrome'});
   try {
     for (const [width, height] of [[360,800],[390,844],[430,932],[768,1024],[1366,768],[1920,1080]]) {
       for (const colorScheme of ['light','dark']) {

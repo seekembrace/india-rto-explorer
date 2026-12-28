@@ -1,11 +1,7 @@
 import { ALIAS_TO_STATE_CODE } from '../data/statesMeta';
 
 /** Verified prefix aliases between common private registration series and VAHAN admin IDs */
-export const VERIFIED_OFFICE_ALIASES: Record<string, string> = {
-  'GA-01': 'GA-07',
-  'WB-02': 'WB-01',
-  'WB-06': 'WB-05',
-};
+export const VERIFIED_OFFICE_ALIASES: Record<string, string> = {};
 
 /** Historical & alternate city/state names for search */
 export const HISTORICAL_PLACE_ALIASES: Record<string, string[]> = {
@@ -55,7 +51,7 @@ export interface ParsedRtoQuery {
   officeId?: string;
   /** True when user pasted a full registration plate like KA41AB1234 (suffix discarded immediately!) */
   extractedFromFullPlate?: boolean;
-  /** True when an alias redirect was applied (e.g. OR-02 -> OD-02, GA-01 -> GA-07) */
+  /** True when an alias redirect was applied (e.g. OR-02 -> OD-02) */
   resolvedFromAlias?: string;
   /** Original sanitized text query */
   text: string;

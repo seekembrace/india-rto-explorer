@@ -21,9 +21,6 @@ export interface CuratedRtoMeta {
 /**
  * Manually curated real-world RTO office metadata (zero-cost keyless Google Maps embeds).
  * Resolved inconsistencies (Dec 2026 audit):
- *   - GA-07 (Panaji RTO) replaces GA-01 (private prefix alias)
- *   - WB-01 (PVD Kolkata Beltala) replaces WB-02 (private car prefix alias)
- *   - WB-05 (Kasba ARTO) replaces WB-06 (private car prefix alias)
  *   - AP-16 (Vijayawada RTA) replaces AP-39 (AP-39 is a statewide registration series)
  */
 export const CURATED_RTOS: Record<string, CuratedRtoMeta> = {
@@ -473,7 +470,6 @@ export const CURATED_RTOS: Record<string, CuratedRtoMeta> = {
   },
   'WB-01': {
     code: 'WB-01',
-    aliases: ['WB-02'],
     displayName: 'PVD Kolkata (Beltala) RTO',
     locality: 'Beltala, South Kolkata',
     address: '38, Beltala Road, Bhowanipore, Kolkata, West Bengal 700020',
@@ -482,13 +478,12 @@ export const CURATED_RTOS: Record<string, CuratedRtoMeta> = {
     pincodes: ['700019', '700020', '700025', '700026', '700029'],
     coords: [88.3526, 22.5335],
     coordStatus: 'verified',
-    mapsQuery: 'Public Vehicles Department Beltala Kolkata WB-01 WB-02',
-    sourceNote: 'Verified VAHAN admin ID WB-01 (private cars carry WB-02 series at same Beltala office)',
+    mapsQuery: 'Public Vehicles Department Beltala Kolkata WB-01',
+    sourceNote: 'Verified VAHAN admin ID WB-01',
     lastVerified: '2026-12',
   },
   'WB-05': {
     code: 'WB-05',
-    aliases: ['WB-06'],
     displayName: 'Kolkata Kasba ARTO',
     locality: 'Kasba, Kolkata',
     address: '107, Rajdanga Main Road, Kasba, Kolkata, West Bengal 700107',
@@ -497,8 +492,8 @@ export const CURATED_RTOS: Record<string, CuratedRtoMeta> = {
     pincodes: ['700042', '700078', '700099', '700107'],
     coords: [88.3935, 22.5152],
     coordStatus: 'verified',
-    mapsQuery: 'Kasba ARTO WB-05 WB-06 Kolkata',
-    sourceNote: 'Verified VAHAN admin ID WB-05 (private cars carry WB-06 series at same Kasba office)',
+    mapsQuery: 'Kasba ARTO WB-05 Kolkata',
+    sourceNote: 'Verified VAHAN admin ID WB-05',
     lastVerified: '2026-12',
   },
   'HR-26': {
@@ -559,7 +554,6 @@ export const CURATED_RTOS: Record<string, CuratedRtoMeta> = {
   },
   'GA-07': {
     code: 'GA-07',
-    aliases: ['GA-01'],
     displayName: 'Panaji (Tiswadi) RTO',
     locality: 'Panaji, Goa',
     address: 'Junta House, 2nd Lift, 1st Floor, Panaji, Goa 403001',
@@ -568,8 +562,8 @@ export const CURATED_RTOS: Record<string, CuratedRtoMeta> = {
     pincodes: ['403001', '403002', '403110', '403202'],
     coords: [73.8278, 15.4989],
     coordStatus: 'verified',
-    mapsQuery: 'Panaji RTO GA-07 GA-01 Goa',
-    sourceNote: 'Verified VAHAN admin ID GA-07 (private vehicles carry GA-01 prefix in Panaji)',
+    mapsQuery: 'Panaji RTO GA-07 Goa',
+    sourceNote: 'Verified VAHAN admin ID GA-07',
     lastVerified: '2026-12',
   },
   'MP-09': {
@@ -710,20 +704,6 @@ export const CURATED_RTOS: Record<string, CuratedRtoMeta> = {
     coords: [81.6296, 21.2514],
     coordStatus: 'approximate',
     mapsQuery: 'RTO Raipur CG-04 Rawabhata',
-    sourceNote: 'Curated capital office metadata',
-    lastVerified: '2026-12',
-  },
-  'HP-01': {
-    code: 'HP-01',
-    displayName: 'Shimla RTO / RLA Office',
-    locality: 'Shimla, Himachal Pradesh',
-    address: 'Near DC Office, Shimla, Himachal Pradesh 171001',
-    timings: '10:00 AM to 5:00 PM',
-    workingDays: 'Mon to Sat',
-    pincodes: ['171001', '171002'],
-    coords: [77.1734, 31.1048],
-    coordStatus: 'approximate',
-    mapsQuery: 'RTO Shimla HP-01 Himachal Pradesh',
     sourceNote: 'Curated capital office metadata',
     lastVerified: '2026-12',
   },

@@ -266,21 +266,6 @@
   },
   "resolvedCodeMappings": [
     {
-      "alias": "GA-01",
-      "officeId": "GA-07",
-      "note": "Panaji private vehicle prefix (GA-01) maps to Panaji RTO administrative ID (GA-07) in VAHAN."
-    },
-    {
-      "alias": "WB-02",
-      "officeId": "WB-01",
-      "note": "Kolkata Beltala private car prefix (WB-02) maps to PVD Kolkata administrative ID (WB-01) in VAHAN."
-    },
-    {
-      "alias": "WB-06",
-      "officeId": "WB-05",
-      "note": "Kolkata Kasba private car prefix (WB-06) maps to Kasba ARTO administrative ID (WB-05) in VAHAN."
-    },
-    {
       "alias": "OR-*",
       "officeId": "OD-*",
       "note": "Upstream Parivahan uses OR for Odisha; displayed under standard OD code."
@@ -295,6 +280,22 @@
     {
       "code": "AP-39",
       "note": "Statewide Andhra Pradesh registration series prefix; not mapped to a single administrative office in VAHAN."
+    },
+    {
+      "code": "GA-01",
+      "note": "No confirmed administrative office mapping. Statistics withheld."
+    },
+    {
+      "code": "WB-02",
+      "note": "No confirmed administrative office mapping. Statistics withheld."
+    },
+    {
+      "code": "WB-06",
+      "note": "No confirmed administrative office mapping. Statistics withheld."
+    },
+    {
+      "code": "HP-01",
+      "note": "No confirmed administrative office mapping. Statistics withheld."
     }
   ]
 }

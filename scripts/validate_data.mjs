@@ -6,10 +6,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { current } from './shared/recovery.mjs';
+import { verify } from './shared/integrity.mjs';
 import { sumBucketValues } from './shared/classify.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.resolve(__dirname, '../public/data');
+const DATA_DIR = process.argv[2] || await current(path.resolve(__dirname, '../public/data'));
 
 let failures = 0;
 let passed = 0;
@@ -30,6 +32,7 @@ async function readJson(rel) {
 async function main() {
   console.log('Validating public/data/ V2.0 datasets...\n');
 
+  await verify(DATA_DIR,process.argv[3]);
   const manifest = await readJson('manifest.json');
   const national = await readJson('national.json');
   const statesFile = await readJson('states.json');

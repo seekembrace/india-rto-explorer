@@ -32,7 +32,7 @@ const SAMPLE_RTOS: RtoDirectoryEntry[] = [
   {
     officeId: 'GA-07', plateCode: 'GA-07', vahanCode: 7, stateCode: 'GA', upstreamStateCode: 'GA',
     name: 'Panaji RTO', rawName: 'PANAJI RTO - GA7', kind: 'rto',
-    aliases: ['GA-01'], dataStatus: 'verified', statusReason: 'ok',
+    aliases: [], dataStatus: 'verified', statusReason: 'ok',
     totalActive: 137680, ytdCount: 12000, prevYearCount: 11000, fiveYearCount: 55000, hasDetailFile: true,
   },
   {
@@ -68,7 +68,7 @@ describe('parseRtoInput & alias normalisation', () => {
   it('resolves verified state and office aliases', () => {
     expect(parseRtoInput('OR-02').officeId).toBe('OD-02');
     expect(parseRtoInput('TG-09').officeId).toBe('TS-09');
-    expect(parseRtoInput('GA-01').officeId).toBe('GA-07');
+    for (const code of ['GA-01','WB-02','WB-06','HP-01']) expect(parseRtoInput(code).officeId).toBe(code);
   });
 
   it('identifies Bharat (BH) series queries', () => {

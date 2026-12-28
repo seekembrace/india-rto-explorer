@@ -19,7 +19,8 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import os from 'node:os';
+import {execFileSync} from 'node:child_process';
+import {client, count, current, publish, read, restore} from './shared/recovery.mjs';
 import { fileURLToPath } from 'node:url';
 import {
   CLASS_KEYS,
@@ -29,7 +30,6 @@ import {
   classifyOffice,
   cleanRtoName,
   padRtoCode,
-  parseIndianNumber,
   sumBucketValues,
   sumBucketsList,
 } from './shared/classify.mjs';
@@ -38,7 +38,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.resolve(__dirname, '../public/data');
 const UPSTREAM = 'https://analytics.parivahan.gov.in/analytics';
 
-const CURRENT_YEAR = new Date().getFullYear();
+const CURRENT_YEAR = Number(new Intl.DateTimeFormat('en',{year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date()));
 const PREV_YEAR = CURRENT_YEAR - 1;
 const FIVE_YEARS = [CURRENT_YEAR - 4, CURRENT_YEAR - 3, CURRENT_YEAR - 2, CURRENT_YEAR - 1, CURRENT_YEAR];
 
@@ -83,12 +83,7 @@ const STATES = [
 
 const API_CODE_MAP = Object.fromEntries(STATES.map((s) => [s.code, s.apiCode || s.code]));
 
-// Verified cross-mapping between widely used private-vehicle plate prefixes and VAHAN administrative IDs
-const VERIFIED_ALIASES = {
-  'GA-07': ['GA-01'], // Panaji private (GA-01) vs VAHAN admin office (GA-07)
-  'WB-01': ['WB-02'], // PVD Kolkata Beltala two-wheeler/admin (WB-01) vs private car (WB-02)
-  'WB-05': ['WB-06'], // Kasba ARTO commercial/admin (WB-05) vs private car (WB-06)
-};
+const VERIFIED_ALIASES = {};
 
 // Flagship & curated offices for full multi-year (2022-2026 + Active Fleet) fuel & class JSON files
 const DEEP_RTO_CODES = new Set([
@@ -126,7 +121,7 @@ const DEEP_RTO_CODES = new Set([
   'UK-07',
   'JH-01',
   'CG-04',
-  'HP-01',
+
   'PY-01',
   'AN-01',
   'DD-02',
@@ -167,32 +162,8 @@ function commonParams(apiStateCode, rtoCode, year, timePeriod) {
   }).toString();
 }
 
-async function fetchJson(urlPath, retries = 2) {
-  for (let i = 0; i <= retries; i++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 16000);
-    try {
-      const res = await fetch(`${UPSTREAM}${urlPath}`, {
-        signal: controller.signal,
-        headers: {
-          Accept: 'application/json',
-          'User-Agent': 'VahanAtlas-Sync/2.0 (independent public data project)',
-        },
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const text = await res.text();
-      if (!text || text.trim().startsWith('<')) {
-        throw new Error('Upstream returned HTML (likely blocked)');
-      }
-      return JSON.parse(text);
-    } catch (err) {
-      if (i === retries) throw err;
-      await new Promise((r) => setTimeout(r, 350 * (i + 1)));
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-}
+const checkpoint = path.resolve(__dirname,'../.vahan-cache',new Date().toISOString().slice(0,10)+'-'+CURRENT_YEAR);
+const fetchJson = client(UPSTREAM,checkpoint);
 
 async function runPool(items, concurrency, fn) {
   const results = new Array(items.length);
@@ -207,14 +178,6 @@ async function runPool(items, concurrency, fn) {
   return results;
 }
 
-async function readJsonSafe(filePath) {
-  try {
-    return JSON.parse(await fs.readFile(filePath, 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
 async function fetchCountAndSeries(apiCode, rtoCode) {
   const qCount = `stateCode=${apiCode}&rtoCode=${rtoCode}&toYear=${CURRENT_YEAR}&fromYear=${CURRENT_YEAR}&timePeriod=2&fitnessCheck=0&vehicleType=&archiveTypeAC=ACTIVE_COMPLIANT&archiveTypeANC=ACTIVE_NON_COMPLIANT&archiveTypePA=&archiveTypeTA=&archiveTypeNA=&viewModes=registration`;
   const [countRes, seriesRes] = await Promise.all([
@@ -222,10 +185,11 @@ async function fetchCountAndSeries(apiCode, rtoCode) {
     fetchJson(`/publicdashboard/vahandashboard/durationWiseRegistrationTable?${commonParams(apiCode, rtoCode, CURRENT_YEAR, 2)}`),
   ]);
 
-  const totalActive = parseIndianNumber(countRes?.totalTransactions);
+  const totalActive = count(countRes?.totalTransactions);
+  if (!Array.isArray(seriesRes) || (totalActive && !seriesRes.length)) throw Error('Missing series');
   const series = Array.isArray(seriesRes)
     ? seriesRes
-        .map((r) => ({ year: Number(r.year), count: Math.round(Number(r.registeredVehicleCount || 0)) }))
+        .map((r) => ({ year: count(r.year), count: count(r.registeredVehicleCount) }))
         .filter((r) => Number.isFinite(r.year) && r.year >= 2012 && r.year <= CURRENT_YEAR && r.count >= 0)
         .sort((a, b) => a.year - b.year)
     : [];
@@ -256,6 +220,10 @@ async function fetchFullBreakdowns(apiCode, rtoCode) {
         fetchJson(`/publicdashboard/vahandashboard/fueltypedonutchart?${q}`),
         fetchJson(`/publicdashboard/vahandashboard/classdistribution?${q}`),
       ]);
+      for (const chart of [fuelRaw,classRaw]) {
+        if (!Array.isArray(chart?.data) || chart.data.length !== chart.labels?.length) throw Error('Malformed distribution');
+        chart.data.forEach(count);
+      }
       fuelByYear[job.key] = bucketFuel(fuelRaw);
       classByYear[job.key] = bucketClass(classRaw);
     }),
@@ -290,18 +258,30 @@ async function fetchFullBreakdowns(apiCode, rtoCode) {
 
 async function main() {
   const nowIso = new Date().toISOString();
-  const skipRtoCounts = process.argv.includes('--states-only');
-  console.log(`Vahan Atlas Sync V2.0 (${CURRENT_YEAR}, 5Y: ${FIVE_YEARS[0]}-${FIVE_YEARS[4]})`);
-
-  // Probe upstream reachability
-  const probe = await fetchJson(`/json_rtos?stateCode=KA`);
-  if (!Array.isArray(probe) || probe.length < 5) {
-    throw new Error('Upstream probe returned unexpected RTO list');
+  await fs.mkdir(checkpoint,{recursive:true});
+  const previous = await current(OUT_DIR);
+  const prevStatesMap = (await read(previous,'states')).states;
+  const prior = new Map((await read(previous,'rtos')).rtos.map(row=>[row.officeId,row]));
+  const rtoSummariesByState = Object.fromEntries(STATES.map(s=>[s.code,{}]));
+  const deepRtoPayloads = {};
+  const retained = new Set();
+  async function fallback(code) {
+    if (retained.has(code)) return;
+    const old = await restore(previous,prevStatesMap[code],CURRENT_YEAR);
+    retained.add(code);
+    for (let i=allDirectory.length-1;i>=0;i--) {
+      const entry = allDirectory[i];
+      if (entry.stateCode !== code) continue;
+      delete deepRtoPayloads[entry.officeId];
+      allDirectory.splice(i,1);
+    }
+    statesOut[code] = {...prevStatesMap[code],status:'stale'};
+    staleStates.push(code);
+    allDirectory.push(...old.rows);
+    rtoSummariesByState[code] = old.offices;
+    Object.assign(deepRtoPayloads,old.details);
+    console.warn('Retained entire state snapshot:',code);
   }
-  console.log(`Probe OK: KA returned ${probe.length} offices.`);
-
-  const prevStatesFile = await readJsonSafe(path.join(OUT_DIR, 'states.json'));
-  const prevStatesMap = prevStatesFile?.states || {};
 
   // Stage 1: Fetch all 36 states with full multi-year (2022-2026 + Active Fleet) breakdowns
   const statesOut = {};
@@ -360,6 +340,7 @@ async function main() {
           });
         }
       }
+      if (!cleanedRtos.length || cleanedRtos.length < prevStatesMap[st.code].officeCount) throw Error('Incomplete directory');
       cleanedRtos.sort((a, b) => a.vahanCode - b.vahanCode);
 
       statesOut[st.code] = {
@@ -381,26 +362,14 @@ async function main() {
       console.log(`  [STATE ${st.code}] ${cs.totalActive.toLocaleString('en-IN')} active | 5Y: ${cs.fiveYearCount.toLocaleString('en-IN')} | ${cleanedRtos.length} offices`);
     } catch (err) {
       failedStates.push(st.code);
-      if (prevStatesMap[st.code]) {
-        statesOut[st.code] = { ...prevStatesMap[st.code], status: 'stale' };
-        staleStates.push(st.code);
-        console.warn(`  [STATE ${st.code}] FAILED (${err.message}) -> retaining prior valid record (marked stale)`);
-      } else {
-        console.error(`  [STATE ${st.code}] FAILED (${err.message}) -> no prior record available`);
-      }
+      console.warn(st.code,err.message);
+      await fallback(st.code);
     }
   });
 
-  if (Object.keys(statesOut).length !== STATES.length) {
-    throw new Error(`Incomplete national dataset: ${Object.keys(statesOut).length}/36 states. Aborting publish.`);
-  }
-
-  // Stage 2: Fetch real registration counts + annual series for ALL eligible registering authorities
-  const rtoSummariesByState = Object.fromEntries(STATES.map((s) => [s.code, {}]));
-  const deepRtoPayloads = {};
-
-  if (!skipRtoCounts) {
-    const eligible = allDirectory.filter((r) => r.kind !== 'fitness' && r.kind !== 'checkpost');
+  if (Object.keys(statesOut).length !== STATES.length) throw Error('Incomplete national dataset');
+  {
+    const eligible = allDirectory.filter((r) => !retained.has(r.stateCode) && r.kind !== 'fitness' && r.kind !== 'checkpost');
     console.log(`\nFetching verified counts & annual series for ${eligible.length} eligible offices...`);
 
     let done = 0;
@@ -456,7 +425,7 @@ async function main() {
     }
 
     // Stage 3: Fetch complete multi-year (2022-2026 + Active Fleet) fuel & class JSON for flagship offices
-    const deepTargets = allDirectory.filter((r) => DEEP_RTO_CODES.has(r.officeId) && r.dataStatus === 'verified');
+    const deepTargets = allDirectory.filter((r) => !retained.has(r.stateCode) && (DEEP_RTO_CODES.has(r.officeId) || prior.get(r.officeId)?.hasDetailFile) && r.dataStatus === 'verified');
     console.log(`\nFetching full 5Y + Active Fleet fuel/class breakdowns for ${deepTargets.length} flagship RTOs...`);
     await runPool(deepTargets, 4, async (entry) => {
       try {
@@ -473,6 +442,19 @@ async function main() {
       }
     });
   }
+
+  // A state is the smallest unit we can safely reuse without mixing statistics.
+  const byId = new Map(allDirectory.map(row=>[row.officeId,row]));
+  for (const old of prior.values()) {
+    const row = byId.get(old.officeId);
+    if (!row || row.dataStatus === 'unavailable' ||
+      (old.dataStatus === 'verified' && row.dataStatus !== 'verified') ||
+      (old.hasDetailFile && !row.hasDetailFile)) await fallback(old.stateCode);
+  }
+  if (retained.size === STATES.length) throw Error('No fresh states; retaining last publication');
+  allDirectory.sort((a,b)=>a.officeId.localeCompare(b.officeId));
+  if (process.env.GITHUB_STEP_SUMMARY) await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,
+    'Retained states: '+(staleStates.join(', ') || 'none')+'\n');
 
   // Stage 4: Compute exact reconciled National totals from ALL 36 validated state records
   const stateList = Object.values(statesOut);
@@ -557,13 +539,11 @@ async function main() {
       }),
     ),
     resolvedCodeMappings: [
-      { alias: 'GA-01', officeId: 'GA-07', note: 'Panaji private vehicle prefix (GA-01) maps to Panaji RTO administrative ID (GA-07) in VAHAN.' },
-      { alias: 'WB-02', officeId: 'WB-01', note: 'Kolkata Beltala private car prefix (WB-02) maps to PVD Kolkata administrative ID (WB-01) in VAHAN.' },
-      { alias: 'WB-06', officeId: 'WB-05', note: 'Kolkata Kasba private car prefix (WB-06) maps to Kasba ARTO administrative ID (WB-05) in VAHAN.' },
       { alias: 'OR-*', officeId: 'OD-*', note: 'Upstream Parivahan uses OR for Odisha; displayed under standard OD code.' },
       { alias: 'TG-*', officeId: 'TS-*', note: 'Upstream Parivahan uses TG for Telangana; displayed under TS with TG alias supported.' },
     ],
     unresolvedCodes: [
+      ...['GA-01','WB-02','WB-06','HP-01'].map(code=>({code,note:'No confirmed administrative office mapping. Statistics withheld.'})),
       { code: 'AP-39', note: 'Statewide Andhra Pradesh registration series prefix; not mapped to a single administrative office in VAHAN.' },
     ],
   };
@@ -595,7 +575,7 @@ async function main() {
   };
 
   // Stage 5: Write atomically to temp directory, then publish to public/data/
-  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'vahan-sync-'));
+  const tmpDir = await fs.mkdtemp(path.join(__dirname, '../.vahan-stage-'));
   await fs.mkdir(path.join(tmpDir, 'states'), { recursive: true });
   await fs.mkdir(path.join(tmpDir, 'rtos'), { recursive: true });
 
@@ -608,31 +588,18 @@ async function main() {
   for (const st of STATES) {
     await fs.writeFile(
       path.join(tmpDir, 'states', `${st.code}.json`),
-      JSON.stringify({ stateCode: st.code, fetchedAt: nowIso, offices: rtoSummariesByState[st.code] }),
+      JSON.stringify({ stateCode: st.code, fetchedAt: statesOut[st.code].fetchedAt, offices: rtoSummariesByState[st.code] }),
     );
   }
   for (const [officeId, payload] of Object.entries(deepRtoPayloads)) {
     await fs.writeFile(path.join(tmpDir, 'rtos', `${officeId}.json`), JSON.stringify(payload));
   }
 
-  // Copy staged files into public/data/ (preserving india.topojson!)
-  await fs.mkdir(path.join(OUT_DIR, 'states'), { recursive: true });
-  await fs.mkdir(path.join(OUT_DIR, 'rtos'), { recursive: true });
-
-  for (const f of ['manifest.json', 'national.json', 'states.json', 'rtos.json', 'coverage.json']) {
-    await fs.copyFile(path.join(tmpDir, f), path.join(OUT_DIR, f));
-  }
-  for (const st of STATES) {
-    await fs.copyFile(path.join(tmpDir, 'states', `${st.code}.json`), path.join(OUT_DIR, 'states', `${st.code}.json`));
-  }
-  for (const officeId of Object.keys(deepRtoPayloads)) {
-    await fs.copyFile(path.join(tmpDir, 'rtos', `${officeId}.json`), path.join(OUT_DIR, 'rtos', `${officeId}.json`));
-  }
-  await fs.rm(tmpDir, { recursive: true, force: true });
-
+  await publish(OUT_DIR,tmpDir,dir=>execFileSync(process.execPath,
+    [path.join(__dirname,'validate_data.mjs'),dir,previous],{stdio:'inherit'}));
   console.log('\n=== V2.0 SYNC COMPLETE ===');
   console.log(`National Active: ${national.totalActive.toLocaleString('en-IN')}`);
-  console.log(`National 2026 YTD: ${national.ytdCount.toLocaleString('en-IN')}`);
+  console.log(`National YTD: ${national.ytdCount.toLocaleString('en-IN')}`);
   console.log(`National 5Y (${FIVE_YEARS[0]}-${FIVE_YEARS[4]}): ${national.fiveYearCount.toLocaleString('en-IN')}`);
   console.log(`RTOs verified with counts & series: ${national.officesWithStats}/${national.totalOffices}`);
   console.log(`RTOs with full 5Y+Active fuel/class JSON: ${Object.keys(deepRtoPayloads).length}`);

@@ -70,7 +70,7 @@ export function searchDirectory(
     return hits;
   }
 
-  // 2. Exact RTO code match (handles KA1 -> KA-01, KA41, KA41AB1234, OR-02, TG-09, GA-01 -> GA-07!)
+  // 2. Exact RTO code match (handles KA1 -> KA-01, KA41, KA41AB1234, OR-02, TG-09)
   if (parsed.kind === 'exact_code' && parsed.officeId) {
     const targetId = parsed.officeId;
     const exactEntry = rtos.find(
