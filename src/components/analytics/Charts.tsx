@@ -136,7 +136,9 @@ export function RegistrationTrend({
   series,
   ytdYear,
   scopeCode,
+  fetchedAt,
 }: {
+  fetchedAt: string;
   series: YearPoint[];
   ytdYear: number;
   scopeCode: string;
@@ -185,6 +187,7 @@ export function RegistrationTrend({
         const yoy = !isYtd && prev && prev > 0 ? `${(((p.count - prev) / prev) * 100).toFixed(1)}%` : '';
         return [p.year, isYtd ? 'YTD (incomplete)' : 'Completed', p.count, yoy];
       }),
+      series.map(() => fetchedAt),
     );
   };
 

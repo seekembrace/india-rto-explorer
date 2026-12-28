@@ -18,6 +18,8 @@ const assert = require('node:assert/strict');
         assert.match(await page.getByRole('option').first().innerText(), /KA-01/);
         if(width===390 || width===1920) {
           await page.goto('http://localhost:4176/#KA-07');
+          await page.getByRole('button',{name:'Load map from Google Maps'}).waitFor({timeout:5000});
+          assert.equal(await page.locator('.map-embed-frame').count(),0);
           await page.getByText('08152-222039').waitFor({timeout:5000});
           await page.getByRole('button',{name:/KA-07 Kolar/}).first().waitFor({timeout:5000});
           await page.goto('http://localhost:4176/#coverage');
@@ -62,6 +64,9 @@ const assert = require('node:assert/strict');
           await page.waitForLoadState('networkidle');
           assert(!((await page.locator('body').innerText()).includes('98,76,543')));
         }
+        await page.goto('http://localhost:4176/sources.html');
+        await page.getByRole('heading',{level:1}).waitFor({timeout:4000});
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
         assert.deepEqual(errors, []);
         await page.close();
       }

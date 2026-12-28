@@ -106,6 +106,7 @@ export function RankingsTable({
         r.twoWShare !== null ? r.twoWShare.toFixed(2) : '',
         r.perOffice,
       ]),
+      rows.map(r => states[r.code].fetchedAt),
     );
   };
 

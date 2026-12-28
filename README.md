@@ -1,8 +1,14 @@
-# Vahan Atlas | India Vehicle Registrations & RTO Explorer (V2.1)
+# Vahan Atlas | India Vehicle Registrations & RTO Explorer (V2.1.1)
 
 An independent, map-first web application hosted on **GitHub Pages** that visualises Indian vehicle registration statistics from MoRTH's **Parivahan Analytics** (`analytics.parivahan.gov.in`) alongside RTO office details via keyless Google Maps embeds.
 
 > **Disclaimer:** Vahan Atlas is an independent public data visualisation project. Registration statistics are sourced from MoRTH's Parivahan Analytics platform. This website is not affiliated with or endorsed by the Government of India.
+
+## V2.1.1 · Sources and privacy
+
+[Sources and privacy](https://seekembrace.github.io/india-rto-explorer/sources.html) · [Data register](DATA_LICENSE.md) · [Office review](OFFICE_SOURCES.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+All three CSV downloads append source, URL and retrieval information. Office maps load on request. The scheduled client stops new upstream calls after access denial, unexpected HTML or exhausted 429 retries. Review the open permissions in the data register before expanding collection.
 
 ## V2.1 Highlights
 
@@ -46,7 +52,7 @@ npm run test:data   # Mandatory reconciliation & coverage validator
 npm run build       # Production build (dist/)
 ```
 
-To refresh datasets directly from MoRTH Parivahan Analytics (best on a residential connection):
+For authorised refreshes of MoRTH Parivahan Analytics data, run the following commands. Respect access restrictions and never switch networks to evade a block.
 
 ```bash
 node scripts/sync_vahan.mjs

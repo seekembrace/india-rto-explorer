@@ -179,7 +179,7 @@ export function getAvailableYears(scope: Pick<NationalPayload | StateRecord | Rt
 }
 
 /** Downloads an array of rows as a valid RFC-4180 CSV file */
-export function downloadCsv(filename: string, headers: string[], rows: (string | number | null | undefined)[][]): void {
+export function downloadCsv(filename: string, headers: string[], rows: (string | number | null | undefined)[][], retrieved: (string | undefined)[]): void {
   const esc = (v: string | number | null | undefined) => {
     if (v === null || v === undefined) return '';
     const s = String(v);
@@ -188,7 +188,13 @@ export function downloadCsv(filename: string, headers: string[], rows: (string |
     }
     return s;
   };
-  const csv = [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+  if (rows.length !== retrieved.length) throw Error('Missing CSV provenance');
+  const source = 'MoRTH Parivahan Analytics (VAHAN) via Vahan Atlas';
+  const link = 'https://analytics.parivahan.gov.in/analytics/publicdashboard/vahan';
+  const csv = [
+    [...headers, 'Source', 'Source_URL', 'Retrieved_At'].map(esc).join(','),
+    ...rows.map((r, i) => [...r, source, link, retrieved[i] || 'Unknown'].map(esc).join(',')),
+  ].join('\r\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

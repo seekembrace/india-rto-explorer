@@ -103,6 +103,7 @@ export function InspectorPanel({
   const selectedState = selectedStateCode ? states[selectedStateCode] : undefined;
   const stateMeta = selectedStateCode ? STATE_BY_CODE.get(selectedStateCode) : undefined;
   const stateTheme = selectedStateCode ? STATE_THEMES[selectedStateCode] : undefined;
+  const [openMap, setOpenMap] = useState<string | null>(null);
   const ytdYear = manifest.ytdYear;
   const prevYear = manifest.prevYear;
   const fiveYearRange = manifest.fiveYearRange;
@@ -438,13 +439,17 @@ export function InspectorPanel({
                     <Navigation size={12} /> Open in Maps
                   </a>
                 </div>
-                <iframe
+                {openMap === embedUrl ? <iframe
                   title={`Google Map for ${scopeTitle}`}
                   className="map-embed-frame"
                   loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
+                  referrerPolicy="strict-origin-when-cross-origin"
                   src={embedUrl}
-                />
+                /> : (
+                  <button className="text-link" type="button" onClick={() => setOpenMap(embedUrl)}>
+                    Load map from Google Maps
+                  </button>
+                )}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 10, fontSize: 12.5, color: 'var(--text-secondary)' }}>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                     <MapPin size={14} style={{ flexShrink: 0, marginTop: 2, color: 'var(--accent)' }} />
@@ -558,6 +563,7 @@ export function InspectorPanel({
               </div>
               <RegistrationTrend
                 series={activeScopeForCount.series}
+                fetchedAt={activeScopeForCount.fetchedAt}
                 ytdYear={ytdYear}
                 scopeCode={selectedRtoCode || selectedStateCode || 'india'}
               />
@@ -666,6 +672,7 @@ export function InspectorPanel({
       {/* --- TAB: COMPARE --- */}
       {activeTab === 'compare' && (
         <ComparisonView
+          directoryTimestamp={manifest.timestamps.directory}
           compareCodes={compareCodes}
           states={states}
           directory={directory}

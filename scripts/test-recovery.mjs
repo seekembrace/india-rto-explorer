@@ -34,6 +34,16 @@ try {
     assert(now-before>=4000);
   }
   assert.equal(seen.size,150);
+  for (const status of [401,403,407,451,429,200]) {
+    let attempts=0;
+    const blocked=client('https://fixture.invalid/',temp,async ()=>{
+      attempts++;
+      return new Response('',{status, headers:{'Content-Type':status===200?'text/html':'application/json'}});
+    },async ms=>{now+=ms;},()=>now);
+    await assert.rejects(blocked('denied'),/stopped/);
+    await assert.rejects(blocked('another'),/stopped/);
+    assert.equal(attempts,status===429?5:1);
+  }
   const resume=client('https://fixture.invalid/',temp,()=>{throw Error('Checkpoint ignored');});
   assert.equal((await resume('0')).url,'https://fixture.invalid/0');
 

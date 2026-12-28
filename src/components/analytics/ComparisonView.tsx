@@ -26,6 +26,7 @@ interface CompareTarget {
 }
 
 interface ComparisonViewProps {
+  directoryTimestamp: string;
   compareCodes: string[];
   states: Record<string, StateRecord>;
   directory: RtoDirectoryEntry[];
@@ -39,6 +40,7 @@ interface ComparisonViewProps {
 const LINE_COLORS = ['#0f766e', '#c2410c', '#1d4ed8', '#be123c', '#b45309'];
 
 export function ComparisonView({
+  directoryTimestamp,
   compareCodes,
   states,
   directory,
@@ -180,6 +182,7 @@ export function ComparisonView({
         t.evShare !== null ? `${t.evShare.toFixed(1)}%` : 'Unavailable',
         t.twoWShare !== null ? `${t.twoWShare.toFixed(1)}%` : 'Unavailable',
       ]),
+      targets.map(t => states[t.code]?.fetchedAt ?? detailsMap[t.code]?.fetchedAt ?? `Directory snapshot ${directoryTimestamp}`),
     );
   };
 

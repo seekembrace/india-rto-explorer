@@ -5,9 +5,10 @@ export function Footer({ manifest }: { manifest: ManifestPayload | null }) {
   return (
     <footer className="site-footer" role="contentinfo">
       <p style={{ margin: 0, fontWeight: 600, color: 'var(--text-secondary)' }}>
-        Vahan Atlas is an independent public data visualisation project. Registration statistics are sourced from MoRTH&apos;s Parivahan Analytics platform. This website is not affiliated with or endorsed by the Government of India.
+        Source · MoRTH Parivahan Analytics (VAHAN). Vahan Atlas is independent and unaffiliated with MoRTH, NIC or the Government of India.
       </p>
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', marginTop: 6 }}>
+        <a href="./sources.html">Sources, licences &amp; privacy</a>
         <a href="https://analytics.parivahan.gov.in/analytics/publicdashboard/vahan" target="_blank" rel="noreferrer">
           Parivahan Analytics <ExternalLink size={10} />
         </a>
@@ -18,7 +19,7 @@ export function Footer({ manifest }: { manifest: ManifestPayload | null }) {
           Source Code <ExternalLink size={10} />
         </a>
         <a href="https://github.com/seekembrace/india-rto-explorer/issues/new" target="_blank" rel="noreferrer">
-          Report Outdated RTO Info <ExternalLink size={10} />
+          Corrections &amp; rights requests <ExternalLink size={10} />
         </a>
         {manifest && (
           <span className="tabular" style={{ marginLeft: 'auto', color: 'var(--text-muted)' }}>

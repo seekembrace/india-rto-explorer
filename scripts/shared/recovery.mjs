@@ -12,6 +12,7 @@ export function count(raw) {
 export function client(origin, checkpoint, request = fetch, wait = sleep, clock = Date.now) {
   let limit = Math.max(1, Math.min(6, Number.parseInt(process.env.VAHAN_CONCURRENCY,10) || 3));
   let pausedUntil = 0, active = 0;
+  let halted = null;
   const queue = [];
   function drain() {
     while(active < limit && queue.length) { active++; queue.shift()(); }
@@ -22,7 +23,9 @@ export function client(origin, checkpoint, request = fetch, wait = sleep, clock 
     await new Promise(resolve => {queue.push(resolve); drain();});
     try {
       for (let attempt=0; ; attempt++) {
+        if (halted) throw halted;
         while(clock() < pausedUntil) await wait(Math.ceil(pausedUntil-clock()));
+        if (halted) throw halted;
         let retry = true;
         try {
           const response = await request(origin+url, {signal:AbortSignal.timeout(20000), headers:{Accept:'application/json'}});
@@ -34,7 +37,17 @@ export function client(origin, checkpoint, request = fetch, wait = sleep, clock 
               const delay = h && /^\d+$/.test(h) ? +h*1000 : (Date.parse(h || '')-clock() || 0);
               pausedUntil = Math.max(pausedUntil,clock()+Math.max(delay,2000*2**attempt)+Math.random()*500);
             }
+            if ([401, 403, 407, 451].includes(response.status) || (response.status === 429 && attempt >= 4)) {
+              halted = Error('HTTP '+response.status+' • further upstream requests stopped for this run');
+              retry = false;
+              throw halted;
+            }
             throw Error('HTTP '+response.status);
+          }
+          if (response.headers.get('content-type')?.toLowerCase().includes('text/html')) {
+            halted = Error('Unexpected HTML response • upstream requests stopped for this run');
+            retry = false;
+            throw halted;
           }
           const value = await response.json();
           if (!value || value.error) throw Error('Invalid upstream JSON');
