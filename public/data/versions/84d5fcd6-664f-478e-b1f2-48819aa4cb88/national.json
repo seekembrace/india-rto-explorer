@@ -1,0 +1,248 @@
+{
+  "schemaVersion": "2.0.0",
+  "fetchedAt": "2026-12-29T11:27:42.704Z",
+  "status": "verified",
+  "ytdYear": 2026,
+  "prevYear": 2025,
+  "fiveYearRange": [
+    2022,
+    2026
+  ],
+  "statesCovered": 36,
+  "totalOffices": 1676,
+  "officesWithStats": 1403,
+  "totalActive": 250672094,
+  "ytdCount": 33383209,
+  "prevYearCount": 29162621,
+  "fiveYearCount": 133820785,
+  "series": [
+    {
+      "year": 2012,
+      "count": 6493191
+    },
+    {
+      "year": 2013,
+      "count": 6775598
+    },
+    {
+      "year": 2014,
+      "count": 7781850
+    },
+    {
+      "year": 2015,
+      "count": 8386783
+    },
+    {
+      "year": 2016,
+      "count": 9432967
+    },
+    {
+      "year": 2017,
+      "count": 10572067
+    },
+    {
+      "year": 2018,
+      "count": 11827423
+    },
+    {
+      "year": 2019,
+      "count": 11318353
+    },
+    {
+      "year": 2020,
+      "count": 16385346
+    },
+    {
+      "year": 2021,
+      "count": 15299351
+    },
+    {
+      "year": 2022,
+      "count": 21019823
+    },
+    {
+      "year": 2023,
+      "count": 23629944
+    },
+    {
+      "year": 2024,
+      "count": 26625188
+    },
+    {
+      "year": 2025,
+      "count": 29162621
+    },
+    {
+      "year": 2026,
+      "count": 33383209
+    }
+  ],
+  "fuelByYear": {
+    "2022": {
+      "petrol": 17441112,
+      "diesel": 1647390,
+      "electric": 1054432,
+      "cngLpg": 657273,
+      "hybrid": 186436,
+      "other": 33180
+    },
+    "2023": {
+      "petrol": 19049663,
+      "diesel": 1806360,
+      "electric": 1580074,
+      "cngLpg": 840606,
+      "hybrid": 322585,
+      "other": 30656
+    },
+    "2024": {
+      "petrol": 20667839,
+      "diesel": 2432212,
+      "electric": 2025351,
+      "cngLpg": 1090164,
+      "hybrid": 356285,
+      "other": 53337
+    },
+    "2025": {
+      "petrol": 21942778,
+      "diesel": 2926206,
+      "electric": 2356548,
+      "cngLpg": 1487837,
+      "hybrid": 368500,
+      "other": 80752
+    },
+    "2026": {
+      "petrol": 24234890,
+      "diesel": 3309772,
+      "electric": 3507817,
+      "cngLpg": 1776329,
+      "hybrid": 472695,
+      "other": 81706
+    },
+    "active": {
+      "petrol": 194235027,
+      "diesel": 32479878,
+      "electric": 11479830,
+      "cngLpg": 9648396,
+      "hybrid": 2157196,
+      "other": 671765
+    }
+  },
+  "classByYear": {
+    "2022": {
+      "twoWheeler": 15726552,
+      "lmvCar": 3432839,
+      "threeWheeler": 540284,
+      "commercialHeavy": 805007,
+      "tractorAgri": 268357,
+      "other": 246784
+    },
+    "2023": {
+      "twoWheeler": 17482864,
+      "lmvCar": 3830401,
+      "threeWheeler": 893806,
+      "commercialHeavy": 909363,
+      "tractorAgri": 256882,
+      "other": 256628
+    },
+    "2024": {
+      "twoWheeler": 19455001,
+      "lmvCar": 4212146,
+      "threeWheeler": 989027,
+      "commercialHeavy": 923022,
+      "tractorAgri": 818143,
+      "other": 227849
+    },
+    "2025": {
+      "twoWheeler": 20850959,
+      "lmvCar": 4634963,
+      "threeWheeler": 1296534,
+      "commercialHeavy": 1088819,
+      "tractorAgri": 1077532,
+      "other": 213814
+    },
+    "2026": {
+      "twoWheeler": 23864883,
+      "lmvCar": 5364945,
+      "threeWheeler": 1490125,
+      "commercialHeavy": 1284084,
+      "tractorAgri": 1149363,
+      "other": 229809
+    },
+    "active": {
+      "twoWheeler": 171263161,
+      "lmvCar": 52215888,
+      "threeWheeler": 7902877,
+      "commercialHeavy": 11333752,
+      "tractorAgri": 5834889,
+      "other": 2121527
+    }
+  },
+  "fuel": {
+    "ytd": {
+      "petrol": 24234890,
+      "diesel": 3309772,
+      "electric": 3507817,
+      "cngLpg": 1776329,
+      "hybrid": 472695,
+      "other": 81706
+    },
+    "prev": {
+      "petrol": 21942778,
+      "diesel": 2926206,
+      "electric": 2356548,
+      "cngLpg": 1487837,
+      "hybrid": 368500,
+      "other": 80752
+    },
+    "fiveYear": {
+      "petrol": 103336282,
+      "diesel": 12121940,
+      "electric": 10524222,
+      "cngLpg": 5852209,
+      "hybrid": 1706501,
+      "other": 279631
+    },
+    "active": {
+      "petrol": 194235027,
+      "diesel": 32479878,
+      "electric": 11479830,
+      "cngLpg": 9648396,
+      "hybrid": 2157196,
+      "other": 671765
+    }
+  },
+  "vehicleClass": {
+    "ytd": {
+      "twoWheeler": 23864883,
+      "lmvCar": 5364945,
+      "threeWheeler": 1490125,
+      "commercialHeavy": 1284084,
+      "tractorAgri": 1149363,
+      "other": 229809
+    },
+    "prev": {
+      "twoWheeler": 20850959,
+      "lmvCar": 4634963,
+      "threeWheeler": 1296534,
+      "commercialHeavy": 1088819,
+      "tractorAgri": 1077532,
+      "other": 213814
+    },
+    "fiveYear": {
+      "twoWheeler": 97380259,
+      "lmvCar": 21475294,
+      "threeWheeler": 5209776,
+      "commercialHeavy": 5010295,
+      "tractorAgri": 3570277,
+      "other": 1174884
+    },
+    "active": {
+      "twoWheeler": 171263161,
+      "lmvCar": 52215888,
+      "threeWheeler": 7902877,
+      "commercialHeavy": 11333752,
+      "tractorAgri": 5834889,
+      "other": 2121527
+    }
+  }
+}

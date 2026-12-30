@@ -1,8 +1,12 @@
-# Vahan Atlas | India Vehicle Registrations & RTO Explorer (V2.2.1)
+# RTO Atlas | India Vehicle Registrations & RTO Explorer (V2.2.2)
 
 An independent, map-first web application hosted on **GitHub Pages** that visualises Indian vehicle registration statistics from MoRTH's **Parivahan Analytics** (`analytics.parivahan.gov.in`) alongside RTO office details via Google Maps embeds.
 
-> **Disclaimer:** Vahan Atlas is an independent public data visualisation project. Registration statistics are sourced from MoRTH's Parivahan Analytics platform. This website is not affiliated with or endorsed by the Government of India.
+> **Disclaimer:** RTO Atlas is an independent public data visualisation project. Registration statistics are sourced from MoRTH's Parivahan Analytics platform. This website is not affiliated with or endorsed by the Government of India.
+
+## V2.2.2 · RTO Atlas
+
+The independent project is now named RTO Atlas. VAHAN remains the official government data source. Existing bookmarks, recent searches and proxy configuration are preserved.
 
 ## V2.2.1 · Official government boundaries and Google Maps
 

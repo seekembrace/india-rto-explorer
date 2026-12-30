@@ -1,5 +1,5 @@
 /**
- * V2.0 Atomic Data Synchronisation Pipeline for Vahan Atlas
+ * V2.0 Atomic Data Synchronisation Pipeline for RTO Atlas
  *
  * Publishes versioned datasets into public/data/:
  *   manifest.json            - Schema version, reporting years, independent timestamps, counts

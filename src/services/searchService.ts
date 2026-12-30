@@ -18,6 +18,7 @@ export interface SearchItem {
   aliasNote?: string;
 }
 
+// Retain the pre-rename storage key so existing search history is not lost.
 const RECENT_KEY = 'vahan_atlas_recent_searches';
 
 export function getRecentSearches(): SearchItem[] {

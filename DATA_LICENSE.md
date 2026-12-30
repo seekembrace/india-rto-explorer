@@ -6,7 +6,7 @@ Reviewed 30 December 2026. This register records known terms and open questions.
 
 Credit the Ministry of Road Transport and Highways, India, [Parivahan Analytics, VAHAN](https://analytics.parivahan.gov.in/analytics/publicdashboard/vahan). The [copyright policy](https://analytics.parivahan.gov.in/analytics/copyright) permits accurate reproduction with prominent acknowledgement, subject to restrictions on misleading or derogatory use and an exception for separately copyrighted third-party works. Follow the [link policy](https://analytics.parivahan.gov.in/analytics/hyperlink). Open source pages separately and never frame them. The department requests notification of links.
 
-The snapshot manifest identifies the source and batch times. Individual observations can be older. Vahan Atlas normalises names, combines fuel and class categories and calculates ratios and rankings. No blanket Government Open Data Licence is assumed.
+The snapshot manifest identifies the source and batch times. Individual observations can be older. RTO Atlas normalises names, combines fuel and class categories and calculates ratios and rankings. No blanket Government Open Data Licence is assumed.
 
 ### Automated collection
 
@@ -24,4 +24,4 @@ The original topology has been replaced by generalised official Survey of India 
 
 ## Project identity and requests
 
-Vahan Atlas is an independent project. No trademark clearance or government endorsement is claimed. [Report a correction or rights concern](https://github.com/seekembrace/india-rto-explorer/issues/new) using public information only.
+RTO Atlas is an independent project. No trademark clearance or government endorsement is claimed. [Report a correction or rights concern](https://github.com/seekembrace/india-rto-explorer/issues/new) using public information only.

@@ -5,7 +5,7 @@ export function Footer({ manifest }: { manifest: ManifestPayload | null }) {
   return (
     <footer className="site-footer" role="contentinfo">
       <p style={{ margin: 0, fontWeight: 600, color: 'var(--text-secondary)' }}>
-        Source · MoRTH Parivahan Analytics (VAHAN). Vahan Atlas is independent and unaffiliated with MoRTH, NIC or the Government of India.
+        Source · MoRTH Parivahan Analytics (VAHAN). RTO Atlas is independent and unaffiliated with MoRTH, NIC or the Government of India.
       </p>
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', marginTop: 6 }}>
         <a href="./sources.html">Sources, licences &amp; privacy</a>

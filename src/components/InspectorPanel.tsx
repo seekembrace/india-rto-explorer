@@ -688,7 +688,7 @@ export function InspectorPanel({
           <div>
             <h2 className="section-title" style={{ marginBottom: 6 }}>Independent Project Disclaimer</h2>
             <p style={{ margin: 0 }}>
-              Vahan Atlas is an independent public data visualisation project. Registration statistics are sourced from MoRTH&apos;s Parivahan Analytics platform. This website is not affiliated with or endorsed by the Government of India.
+              RTO Atlas is an independent public data visualisation project. Registration statistics are sourced from MoRTH&apos;s Parivahan Analytics platform. This website is not affiliated with or endorsed by the Government of India.
             </p>
           </div>
 

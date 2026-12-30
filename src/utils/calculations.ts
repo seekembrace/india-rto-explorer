@@ -189,7 +189,7 @@ export function downloadCsv(filename: string, headers: string[], rows: (string |
     return s;
   };
   if (rows.length !== retrieved.length) throw Error('Missing CSV provenance');
-  const source = 'MoRTH Parivahan Analytics (VAHAN) via Vahan Atlas';
+  const source = 'MoRTH Parivahan Analytics (VAHAN) via RTO Atlas';
   const link = 'https://analytics.parivahan.gov.in/analytics/publicdashboard/vahan';
   const csv = [
     [...headers, 'Source', 'Source_URL', 'Retrieved_At'].map(esc).join(','),

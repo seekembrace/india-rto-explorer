@@ -173,11 +173,11 @@ export default function App() {
   useEffect(() => {
     if (selectedRtoCode) {
       const entry = directory.find((r) => r.officeId === selectedRtoCode);
-      document.title = `${selectedRtoCode} ${entry?.name || ''} | Vahan Atlas`;
+      document.title = `${selectedRtoCode} ${entry?.name || ''} | RTO Atlas`;
     } else if (selectedStateCode && states[selectedStateCode]) {
-      document.title = `${states[selectedStateCode].name} Vehicle Registrations | Vahan Atlas`;
+      document.title = `${states[selectedStateCode].name} Vehicle Registrations | RTO Atlas`;
     } else {
-      document.title = 'Vahan Atlas | India Vehicle Registrations & RTO Explorer';
+      document.title = 'RTO Atlas | India Vehicle Registrations & RTO Explorer';
     }
   }, [selectedStateCode, selectedRtoCode, directory, states]);
 
@@ -419,7 +419,7 @@ export default function App() {
             <span className="hsrp-code" style={{ fontSize: 13, padding: '3px 7px' }}>RTO</span>
           </span>
           <div>
-            <div className="brand-title">Vahan Atlas</div>
+            <div className="brand-title">RTO Atlas</div>
             <div className="brand-sub hide-sm">Independent Vehicle Registry Explorer</div>
           </div>
         </button>
@@ -492,7 +492,7 @@ export default function App() {
         </main>
       ) : !manifest || !national || !coverage ? (
         <main style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
-          Loading Vahan Atlas…
+          Loading RTO Atlas…
         </main>
       ) : (
         <main className="workspace">

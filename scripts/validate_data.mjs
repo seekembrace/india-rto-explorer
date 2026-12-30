@@ -1,5 +1,5 @@
 /**
- * Mandatory data integrity validator for Vahan Atlas V2.0.
+ * Mandatory data integrity validator for RTO Atlas V2.0.
  * Run with: npm run test:data
  */
 

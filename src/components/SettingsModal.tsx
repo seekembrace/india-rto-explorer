@@ -48,7 +48,7 @@ export function SettingsModal({ status, manifest, onClose, onSaveProxy }: Settin
           type="url"
           className="search-input"
           style={{ padding: '0 12px', marginBottom: 10 }}
-          placeholder="https://vahan-atlas-proxy.yourname.workers.dev"
+          placeholder="https://india-rto-explorer-proxy.yourname.workers.dev"
           value={proxyInput}
           onChange={(e) => setProxyInput(e.target.value)}
         />

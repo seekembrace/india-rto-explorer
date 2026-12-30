@@ -1,0 +1,301 @@
+{
+  "generatedAt": "2026-12-30T11:01:57.322Z",
+  "summary": {
+    "totalStates": 36,
+    "totalDirectoryEntries": 1676,
+    "verifiedWithStats": 1403,
+    "withFullBreakdowns": 175,
+    "zeroActive": 123,
+    "nonRegistering": 149,
+    "stateFallbackRejected": 1,
+    "unavailable": 0
+  },
+  "byState": {
+    "AN": {
+      "totalEntries": 14,
+      "registeringEntries": 14,
+      "verifiedWithStats": 0,
+      "fullBreakdowns": 0,
+      "coveragePct": 0
+    },
+    "AP": {
+      "totalEntries": 83,
+      "registeringEntries": 83,
+      "verifiedWithStats": 83,
+      "fullBreakdowns": 42,
+      "coveragePct": 100
+    },
+    "AR": {
+      "totalEntries": 29,
+      "registeringEntries": 29,
+      "verifiedWithStats": 28,
+      "fullBreakdowns": 1,
+      "coveragePct": 96.6
+    },
+    "AS": {
+      "totalEntries": 36,
+      "registeringEntries": 36,
+      "verifiedWithStats": 32,
+      "fullBreakdowns": 1,
+      "coveragePct": 88.9
+    },
+    "BR": {
+      "totalEntries": 49,
+      "registeringEntries": 49,
+      "verifiedWithStats": 38,
+      "fullBreakdowns": 1,
+      "coveragePct": 77.6
+    },
+    "CG": {
+      "totalEntries": 31,
+      "registeringEntries": 31,
+      "verifiedWithStats": 28,
+      "fullBreakdowns": 1,
+      "coveragePct": 90.3
+    },
+    "CH": {
+      "totalEntries": 1,
+      "registeringEntries": 1,
+      "verifiedWithStats": 1,
+      "fullBreakdowns": 1,
+      "coveragePct": 100
+    },
+    "DD": {
+      "totalEntries": 3,
+      "registeringEntries": 3,
+      "verifiedWithStats": 3,
+      "fullBreakdowns": 1,
+      "coveragePct": 100
+    },
+    "DL": {
+      "totalEntries": 23,
+      "registeringEntries": 16,
+      "verifiedWithStats": 16,
+      "fullBreakdowns": 6,
+      "coveragePct": 100
+    },
+    "GA": {
+      "totalEntries": 13,
+      "registeringEntries": 13,
+      "verifiedWithStats": 10,
+      "fullBreakdowns": 2,
+      "coveragePct": 76.9
+    },
+    "GJ": {
+      "totalEntries": 37,
+      "registeringEntries": 37,
+      "verifiedWithStats": 37,
+      "fullBreakdowns": 4,
+      "coveragePct": 100
+    },
+    "HP": {
+      "totalEntries": 129,
+      "registeringEntries": 129,
+      "verifiedWithStats": 96,
+      "fullBreakdowns": 0,
+      "coveragePct": 74.4
+    },
+    "HR": {
+      "totalEntries": 178,
+      "registeringEntries": 119,
+      "verifiedWithStats": 98,
+      "fullBreakdowns": 2,
+      "coveragePct": 82.4
+    },
+    "JH": {
+      "totalEntries": 31,
+      "registeringEntries": 25,
+      "verifiedWithStats": 24,
+      "fullBreakdowns": 1,
+      "coveragePct": 96
+    },
+    "JK": {
+      "totalEntries": 21,
+      "registeringEntries": 21,
+      "verifiedWithStats": 20,
+      "fullBreakdowns": 2,
+      "coveragePct": 95.2
+    },
+    "KA": {
+      "totalEntries": 72,
+      "registeringEntries": 72,
+      "verifiedWithStats": 67,
+      "fullBreakdowns": 67,
+      "coveragePct": 93.1
+    },
+    "KL": {
+      "totalEntries": 87,
+      "registeringEntries": 87,
+      "verifiedWithStats": 87,
+      "fullBreakdowns": 3,
+      "coveragePct": 100
+    },
+    "LA": {
+      "totalEntries": 3,
+      "registeringEntries": 3,
+      "verifiedWithStats": 3,
+      "fullBreakdowns": 1,
+      "coveragePct": 100
+    },
+    "LD": {
+      "totalEntries": 9,
+      "registeringEntries": 9,
+      "verifiedWithStats": 9,
+      "fullBreakdowns": 1,
+      "coveragePct": 100
+    },
+    "MH": {
+      "totalEntries": 61,
+      "registeringEntries": 60,
+      "verifiedWithStats": 58,
+      "fullBreakdowns": 6,
+      "coveragePct": 96.7
+    },
+    "ML": {
+      "totalEntries": 14,
+      "registeringEntries": 14,
+      "verifiedWithStats": 12,
+      "fullBreakdowns": 0,
+      "coveragePct": 85.7
+    },
+    "MN": {
+      "totalEntries": 13,
+      "registeringEntries": 13,
+      "verifiedWithStats": 12,
+      "fullBreakdowns": 1,
+      "coveragePct": 92.3
+    },
+    "MP": {
+      "totalEntries": 53,
+      "registeringEntries": 53,
+      "verifiedWithStats": 52,
+      "fullBreakdowns": 2,
+      "coveragePct": 98.1
+    },
+    "MZ": {
+      "totalEntries": 10,
+      "registeringEntries": 10,
+      "verifiedWithStats": 9,
+      "fullBreakdowns": 1,
+      "coveragePct": 90
+    },
+    "NL": {
+      "totalEntries": 9,
+      "registeringEntries": 9,
+      "verifiedWithStats": 8,
+      "fullBreakdowns": 1,
+      "coveragePct": 88.9
+    },
+    "OD": {
+      "totalEntries": 39,
+      "registeringEntries": 39,
+      "verifiedWithStats": 38,
+      "fullBreakdowns": 2,
+      "coveragePct": 97.4
+    },
+    "PB": {
+      "totalEntries": 96,
+      "registeringEntries": 96,
+      "verifiedWithStats": 95,
+      "fullBreakdowns": 2,
+      "coveragePct": 99
+    },
+    "PY": {
+      "totalEntries": 8,
+      "registeringEntries": 7,
+      "verifiedWithStats": 7,
+      "fullBreakdowns": 1,
+      "coveragePct": 100
+    },
+    "RJ": {
+      "totalEntries": 143,
+      "registeringEntries": 69,
+      "verifiedWithStats": 60,
+      "fullBreakdowns": 3,
+      "coveragePct": 87
+    },
+    "SK": {
+      "totalEntries": 9,
+      "registeringEntries": 9,
+      "verifiedWithStats": 8,
+      "fullBreakdowns": 1,
+      "coveragePct": 88.9
+    },
+    "TN": {
+      "totalEntries": 148,
+      "registeringEntries": 148,
+      "verifiedWithStats": 148,
+      "fullBreakdowns": 5,
+      "coveragePct": 100
+    },
+    "TR": {
+      "totalEntries": 10,
+      "registeringEntries": 10,
+      "verifiedWithStats": 8,
+      "fullBreakdowns": 1,
+      "coveragePct": 80
+    },
+    "TS": {
+      "totalEntries": 56,
+      "registeringEntries": 56,
+      "verifiedWithStats": 56,
+      "fullBreakdowns": 3,
+      "coveragePct": 100
+    },
+    "UK": {
+      "totalEntries": 21,
+      "registeringEntries": 21,
+      "verifiedWithStats": 20,
+      "fullBreakdowns": 1,
+      "coveragePct": 95.2
+    },
+    "UP": {
+      "totalEntries": 78,
+      "registeringEntries": 77,
+      "verifiedWithStats": 76,
+      "fullBreakdowns": 5,
+      "coveragePct": 98.7
+    },
+    "WB": {
+      "totalEntries": 59,
+      "registeringEntries": 59,
+      "verifiedWithStats": 56,
+      "fullBreakdowns": 3,
+      "coveragePct": 94.9
+    }
+  },
+  "resolvedCodeMappings": [
+    {
+      "alias": "OR-*",
+      "officeId": "OD-*",
+      "note": "Upstream Parivahan uses OR for Odisha; displayed under standard OD code."
+    },
+    {
+      "alias": "TG-*",
+      "officeId": "TS-*",
+      "note": "Upstream Parivahan uses TG for Telangana; displayed under TS with TG alias supported."
+    }
+  ],
+  "unresolvedCodes": [
+    {
+      "code": "GA-01",
+      "note": "No confirmed administrative office mapping. Statistics withheld."
+    },
+    {
+      "code": "WB-02",
+      "note": "No confirmed administrative office mapping. Statistics withheld."
+    },
+    {
+      "code": "WB-06",
+      "note": "No confirmed administrative office mapping. Statistics withheld."
+    },
+    {
+      "code": "HP-01",
+      "note": "No confirmed administrative office mapping. Statistics withheld."
+    },
+    {
+      "code": "AP-39",
+      "note": "Statewide Andhra Pradesh registration series prefix; not mapped to a single administrative office in VAHAN."
+    }
+  ]
+}
