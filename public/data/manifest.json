@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2.0.0",
-  "version": "2026-12-29T11:27:42.704Z",
-  "batchOffset": 20,
+  "version": "2026-12-30T11:01:57.322Z",
+  "batchOffset": 40,
   "source": "parivahan-snapshot",
   "sourceLabel": "MoRTH Parivahan Analytics (Vahan)",
   "sourceUrl": "https://analytics.parivahan.gov.in/analytics/publicdashboard/vahan",
@@ -13,10 +13,10 @@
     2026
   ],
   "timestamps": {
-    "national": "2026-12-29T11:27:42.704Z",
-    "states": "2026-12-29T11:27:42.704Z",
+    "national": "2026-12-30T11:01:57.322Z",
+    "states": "2026-12-30T11:01:57.322Z",
     "directory": "2026-12-28T05:01:06.498Z",
-    "rtos": "2026-12-29T11:27:42.704Z"
+    "rtos": "2026-12-30T11:01:57.322Z"
   },
   "staleStates": [],
   "failedStates": [],
@@ -24,7 +24,7 @@
     "states": 36,
     "offices": 1676,
     "rtosWithStats": 1403,
-    "rtosWithFullBreakdowns": 155
+    "rtosWithFullBreakdowns": 175
   },
-  "dataset": "versions/84d5fcd6-664f-478e-b1f2-48819aa4cb88"
+  "dataset": "versions/ca08d18c-804d-4ae6-b932-c73d2b5bbae0"
 }
