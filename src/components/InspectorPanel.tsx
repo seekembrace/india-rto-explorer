@@ -1,3 +1,5 @@
+import { OfficeMap } from './map/OfficeMap';
+import { OSM_OFFICES } from '../data/osmOffices';
 import { SERIES } from '../data/series';
 import { useMemo, useState } from 'react';
 import {
@@ -103,7 +105,6 @@ export function InspectorPanel({
   const selectedState = selectedStateCode ? states[selectedStateCode] : undefined;
   const stateMeta = selectedStateCode ? STATE_BY_CODE.get(selectedStateCode) : undefined;
   const stateTheme = selectedStateCode ? STATE_THEMES[selectedStateCode] : undefined;
-  const [openMap, setOpenMap] = useState<string | null>(null);
   const ytdYear = manifest.ytdYear;
   const prevYear = manifest.prevYear;
   const fiveYearRange = manifest.fiveYearRange;
@@ -426,30 +427,17 @@ export function InspectorPanel({
           {/* Standardized RTO Office Location & Contact Card */}
           {selectedRtoCode && (() => {
             const curated = CURATED_RTOS[selectedRtoCode];
-            const mapsQuery = curated?.mapsQuery || `${scopeTitle} ${selectedRtoCode} RTO Office ${stateMeta?.name || ''} India`;
-            const embedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(mapsQuery)}&t=&z=14&ie=UTF8&iwloc=&output=embed`;
-            const directionsUrl = curated?.placeId
-              ? 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(mapsQuery)+'&query_place_id='+encodeURIComponent(curated.placeId)
-              : 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(mapsQuery);
+            const officeMap = OSM_OFFICES[selectedRtoCode];
+            const searchUrl = officeMap?.source || 'https://www.openstreetmap.org/search?query='+encodeURIComponent(scopeTitle+' '+selectedRtoCode+' '+(stateMeta?.name || '')+' India');
             return (
               <section className="panel-section">
                 <div className="section-head">
                   <h2 className="section-title">Location &amp; Contact</h2>
-                  <a href={directionsUrl} target="_blank" rel="noreferrer" className="text-link">
-                    <Navigation size={12} /> Open in Maps
+                  <a href={searchUrl} target="_blank" rel="noreferrer" className="text-link">
+                    <Navigation size={12} /> Open in OpenStreetMap
                   </a>
                 </div>
-                {openMap === embedUrl ? <iframe
-                  title={`Google Map for ${scopeTitle}`}
-                  className="map-embed-frame"
-                  loading="lazy"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  src={embedUrl}
-                /> : (
-                  <button className="text-link" type="button" onClick={() => setOpenMap(embedUrl)}>
-                    Load map from Google Maps
-                  </button>
-                )}
+                {officeMap ? <OfficeMap key={officeMap.code} office={officeMap}/> : <p className="office-map-unavailable">No independently sourced map point yet. Search OpenStreetMap using the link above or check the government directory below.</p>}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 10, fontSize: 12.5, color: 'var(--text-secondary)' }}>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                     <MapPin size={14} style={{ flexShrink: 0, marginTop: 2, color: 'var(--accent)' }} />
@@ -487,7 +475,7 @@ export function InspectorPanel({
                   ) : null}
                   {curated && (
                     <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 2 }}>
-                      {curated.coords ? 'Map pin · '+curated.coordStatus : 'No confirmed pin'} · {curated.sourceNote} · {curated.lastVerified}
+                      {officeMap ? 'OSM candidate pin' : 'Legacy location not mapped'} · {curated.sourceNote} · {curated.lastVerified}
                       {curated.contactSource ? <div><a className="text-link" href={curated.contactSource} target="_blank" rel="noreferrer">Government contact directory ↗</a></div> : curated.placeId && curated.phone ? <div>Phone from map listing. Confirm before travel.</div> : null}
                     </div>
                   )}

@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {feature} from 'topojson-client';
+import {geoArea,geoContains} from 'd3-geo';
+const bytes=readFileSync(new URL('../public/data/india.topojson',import.meta.url));
+assert.equal(createHash('sha256').update(bytes).digest('hex'),'b964f11f9248e29248492d994d7862d6dd2f60db26e12061ec453e24dba3010e');
+const t=JSON.parse(bytes);
+const states=feature(t,t.objects.states).features;
+const districts=feature(t,t.objects.districts).features;
+assert.equal(states.length,40);
+assert.equal(states.filter(f=>f.properties.st_nm.startsWith('DISPUTED')).length,4);
+assert.equal(districts.length,810);
+const expected=['Andaman and Nicobar Islands','Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chandigarh','Chhattisgarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jammu and Kashmir','Jharkhand','Karnataka','Kerala','Ladakh','Lakshadweep','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Puducherry','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal'].map(x=>x.toLowerCase()).sort();
+assert.deepEqual(states.filter(f=>!f.properties.st_nm.startsWith('DISPUTED')).map(f=>f.properties.st_nm.toLowerCase()).sort(),expected);
+for(const f of [...states,...districts])assert(geoArea(f)<=1,'Unexpected polygon winding');
+for(const [name,point] of Object.entries({Gilgit:[74.31,35.92],Skardu:[75.63,35.30],AksaiChin:[79.2,35.2],Tawang:[91.87,27.58],Kavaratti:[72.64,10.57],PortBlair:[92.75,11.67]}))assert(states.some(f=>geoContains(f,point)),name+' omitted');
+console.log('SoI display checks passed: 36 state/UTs, 4 disputed features, 810 district-layer features, six territorial samples, source hash and polygon winding');

@@ -1,4 +1,4 @@
-# Data sources and reuse | V2.1.1
+# Data sources and reuse | V2.2
 
 Reviewed 28 December 2026. This register records known terms and open questions. It grants no new licence over software, data or branding.
 
@@ -16,11 +16,11 @@ The synchroniser uses same-day checkpoints, bounded concurrency and shared backo
 
 ## Office locations
 
-See the [office review](OFFICE_SOURCES.md). Google [Places policies](https://developers.google.com/maps/documentation/places/web-service/policies) exempt Place IDs from caching limits. This does not grant rights over nearby address, coordinate or listing data. The original acquisition method is unclear. Confirm source-specific terms before reuse.
+See the [office review](OFFICE_SOURCES.md). Google [Places policies](https://developers.google.com/maps/documentation/places/web-service/policies) exempt Place IDs from caching limits. This does not grant rights over nearby address, coordinate or listing data. The original acquisition method is unclear. Confirm source-specific terms before reuse. Legacy coordinates are not used in the new map. Six separately sourced OpenStreetMap candidate points are contained in src/data/osmOffices.ts, licensed under ODbL 1.0, with individual feature references.
 
 ## Boundaries
 
-The original commit includes public/data/india.topojson. The application reads state and district objects. The upstream author, edition, licence and conformity with Survey of India boundaries remain unverified. Compare against the official standard under the [DST guidelines](https://dst.gov.in/sites/default/files/Final%20Approved%20Guidelines%20on%20Geospatial%20Data.pdf) and document a licensed source or replace the asset. Do not infer jurisdiction from this file.
+The original topology has been replaced by generalised official Survey of India Administrative Boundary Database (ABDB) state and district layers. See [boundary audit and reproduction basis](BOUNDARY_SOURCES.md). Digital display and printing are permitted by paragraph 8(xiii) of the 2021 DST guidelines. The product metadata retains copyright; this is not a blanket open-data licence or permission to distribute the raw archives. Do not infer RTO jurisdiction from this file.
 
 ## Project identity and requests
 

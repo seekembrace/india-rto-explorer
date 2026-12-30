@@ -18,10 +18,16 @@ const assert = require('node:assert/strict');
         assert.match(await page.getByRole('option').first().innerText(), /KA-01/);
         if(width===390 || width===1920) {
           await page.goto('http://localhost:4176/#KA-07');
-          await page.getByRole('button',{name:'Load map from Google Maps'}).waitFor({timeout:5000});
+          await page.getByText('No independently sourced map point yet.',{exact:false}).waitFor({timeout:5000});
           assert.equal(await page.locator('.map-embed-frame').count(),0);
           await page.getByText('08152-222039').waitFor({timeout:5000});
-          await page.getByRole('button',{name:/KA-07 Kolar/}).first().waitFor({timeout:5000});
+          await page.goto('http://localhost:4176/#KA-01');
+          await page.getByRole('button',{name:/KA-01 HSR Layout RTO/}).first().waitFor({timeout:5000});
+          assert.equal(await page.locator('.office-leaflet-map').count(),0);
+          await page.getByRole('button',{name:'Load OpenStreetMap street map'}).click();
+          await page.locator('.office-leaflet-map .leaflet-marker-icon').waitFor({timeout:5000});
+          await page.locator('.office-leaflet-map .leaflet-control-attribution').getByText('OpenStreetMap contributors').waitFor({timeout:5000});
+          assert.equal(await page.locator('iframe[src*="google"]').count(),0);
           await page.goto('http://localhost:4176/#coverage');
           await page.getByLabel('Find state in coverage').fill('Karnataka');
           await page.getByRole('button',{name:/Karnataka.*\d+ \/ \d+/}).first().waitFor({timeout:4000});

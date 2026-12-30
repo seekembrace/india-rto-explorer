@@ -1,3 +1,4 @@
+import { OSM_OFFICES } from '../../data/osmOffices';
 import { useState } from 'react';
 import { CURATED_RTOS } from '../../data/curatedRtos';
 import type { RtoDirectoryEntry, StateRecord } from '../../types';
@@ -16,7 +17,7 @@ export function CoverageTable({states,directory,selected,onSelect}:Props) {
     counts:r=>r.dataStatus==='verified',
     details:r=>r.hasDetailFile,
     addresses:r=>!!CURATED_RTOS[r.officeId]?.address,
-    pins:r=>!!CURATED_RTOS[r.officeId]?.coords,
+    pins:r=>!!OSM_OFFICES[r.officeId],
     contacts:r=>!!CURATED_RTOS[r.officeId]?.contactSource,
   };
   const rows=Object.values(states).map(st=>{
@@ -32,7 +33,7 @@ export function CoverageTable({states,directory,selected,onSelect}:Props) {
       <option value="details">Fuel and vehicle class profiles</option>
       <option value="counts">Positive registration counts</option>
       <option value="addresses">Listed addresses</option>
-      <option value="pins">Map pins, including approximate</option>
+      <option value="pins">Independently sourced OSM candidate pins</option>
       <option value="contacts">Government-sourced contacts</option>
     </select>
     <strong style={{fontSize:21,color:'var(--text)'}}>{count.toLocaleString('en-IN')} / {directory.length.toLocaleString('en-IN')}</strong> across India

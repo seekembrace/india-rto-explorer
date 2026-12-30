@@ -1,8 +1,12 @@
-# Vahan Atlas | India Vehicle Registrations & RTO Explorer (V2.1.1)
+# Vahan Atlas | India Vehicle Registrations & RTO Explorer (V2.2)
 
-An independent, map-first web application hosted on **GitHub Pages** that visualises Indian vehicle registration statistics from MoRTH's **Parivahan Analytics** (`analytics.parivahan.gov.in`) alongside RTO office details via keyless Google Maps embeds.
+An independent, map-first web application hosted on **GitHub Pages** that visualises Indian vehicle registration statistics from MoRTH's **Parivahan Analytics** (`analytics.parivahan.gov.in`) alongside RTO office details and independently sourced OpenStreetMap candidate locations.
 
 > **Disclaimer:** Vahan Atlas is an independent public data visualisation project. Registration statistics are sourced from MoRTH's Parivahan Analytics platform. This website is not affiliated with or endorsed by the Government of India.
+
+## V2.2 · Government boundaries and open street maps
+
+The choropleth now uses generalised Survey of India ABDB geometry (36 state/UT features plus four separately labelled internal disputed areas; 810 district-layer records). See [boundary sources](BOUNDARY_SOURCES.md). Local Leaflet street maps and custom office pins are backed by separately sourced OSM candidate points, currently six. Unconfirmed office points remain searchable but are not drawn. Historic V2.1 coverage statements below describe the earlier release.
 
 ## V2.1.1 · Sources and privacy
 

@@ -7,7 +7,7 @@ import { ArrowLeft, Minus, Plus, RotateCcw, ZoomIn } from 'lucide-react';
 import type { MapMetric, StateRecord, Timeframe } from '../../types';
 import { STATE_BY_TOPO_NAME, SMALL_UTS, STATE_BY_CODE } from '../../data/statesMeta';
 import { STATE_THEMES } from '../../data/stateThemes';
-import { CURATED_RTOS } from '../../data/curatedRtos';
+import { OSM_OFFICES } from '../../data/osmOffices';
 import { StateFlagBadge } from '../StateFlagBadge';
 import { getEvShare, getStateMetricValue, getTwoWheelerShare } from '../../utils/calculations';
 import { formatCompactIN } from '../../utils/format';
@@ -205,7 +205,7 @@ export function IndiaMap({
   // Centre the actual projected pin when opening an office from search or the directory.
   useEffect(() => {
     if (!selectedFeature || !selectedRtoCode) return;
-    const coord = CURATED_RTOS[selectedRtoCode]?.coords;
+    const coord = OSM_OFFICES[selectedRtoCode]?.coords;
     const point = coord && projection(coord);
     if (!point) {
       setZoom(1);
@@ -219,7 +219,7 @@ export function IndiaMap({
 
   const stateRtoPins = useMemo(() => {
     if (!selectedStateCode) return [];
-    const list = Object.values(CURATED_RTOS).filter((r) => r.coords && r.code.startsWith(`${selectedStateCode}-`));
+    const list = Object.values(OSM_OFFICES).filter((r) => r.coords && r.code.startsWith(`${selectedStateCode}-`));
     return list.sort((a, b) => {
       const aTop = a.code === hoverPin ? 2 : a.code === selectedRtoCode ? 1 : 0;
       const bTop = b.code === hoverPin ? 2 : b.code === selectedRtoCode ? 1 : 0;
@@ -392,7 +392,7 @@ export function IndiaMap({
                     key={code || idx}
                     d={d}
                     tabIndex={code ? 0 : -1}
-                    role="button"
+                    role={code ? "button" : "img"}
                     aria-label={meta ? `${meta.name} (${code}): ${formatMetricVal(getStateMetricValue(states[code!], metric, timeframe))}` : topoName}
                     className={`state-path ${isSelected ? 'selected' : ''}`}
                     style={{
@@ -480,13 +480,9 @@ export function IndiaMap({
                     {(isSelected || isHovered) && (
                       <circle r={13} fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth={1.6} />
                     )}
-                    <circle
-                      className="pin-dot"
-                      r={isSelected ? 6.5 : isHovered ? 6 : 4.6}
-                      fill={isSelected || isHovered ? 'var(--accent)' : darkMode ? '#f8fafc' : '#102026'}
-                      stroke={darkMode ? '#0c1216' : '#ffffff'}
-                      strokeWidth={1.7}
-                    />
+                    <path className="pin-dot" d="M0 3 C-3 -1 -8 -5 -8 -11 A8 8 0 1 1 8 -11 C8 -5 3 -1 0 3Z"
+                      fill={isSelected || isHovered ? 'var(--accent)' : '#0f766e'} stroke="#fff" strokeWidth={1.5}/>
+                    <path d="M-3 -12 H3 V-7 H-3Z M-2 -14 H2" fill="none" stroke="#fff" strokeWidth={1.2}/>
                     {showLabel && (
                       <g transform="translate(10, -10)" style={{ pointerEvents: 'none' }}>
                         <rect
@@ -579,6 +575,7 @@ export function IndiaMap({
 
       {/* Bottom Overlay: Small UT Quick Select + Dynamic Legend */}
       <div className="map-overlay-bottom">
+        <div className="ut-strip" style={{fontSize:10.5}}>Source: <a href="https://surveyofindia.gov.in/pages/administrative-boundary-data-base-abdb-" target="_blank" rel="noreferrer">Survey of India, Government of India</a> · Generalised for display · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OSM contributors (office points)</a></div>
         {!selectedStateCode ? (
           <div className="ut-strip">
             <span style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--text-muted)', marginRight: 2 }}>
@@ -599,7 +596,7 @@ export function IndiaMap({
         ) : (
           <div className="ut-strip" style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
             {stateRtoPins.length > 0
-              ? `${stateRtoPins.length} office map pin${stateRtoPins.length === 1 ? '' : 's'}. Click a pin or browse the Directory tab.`
+              ? `${stateRtoPins.length} OSM candidate pin${stateRtoPins.length === 1 ? '' : 's'}. Click a pin or browse the Directory tab.`
               : 'Open the Directory tab to browse all offices in this state.'}
           </div>
         )}
