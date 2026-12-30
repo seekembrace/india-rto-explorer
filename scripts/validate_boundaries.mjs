@@ -3,8 +3,12 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {feature} from 'topojson-client';
 import {geoArea,geoContains} from 'd3-geo';
+import {BOUNDARY_SOURCE} from '../src/data/boundarySource.ts';
 const bytes=readFileSync(new URL('../public/data/india.topojson',import.meta.url));
-assert.equal(createHash('sha256').update(bytes).digest('hex'),'b964f11f9248e29248492d994d7862d6dd2f60db26e12061ec453e24dba3010e');
+assert.equal(createHash('sha256').update(bytes).digest('hex'),BOUNDARY_SOURCE.topologySha256);
+const sourcePage=readFileSync(new URL('../public/sources.html',import.meta.url),'utf8');
+for(const url of [BOUNDARY_SOURCE.catalogue,BOUNDARY_SOURCE.archive,BOUNDARY_SOURCE.metadata])
+  assert(sourcePage.includes('href="'+url+'"'),'Missing official source link: '+url);
 const t=JSON.parse(bytes);
 const states=feature(t,t.objects.states).features;
 const districts=feature(t,t.objects.districts).features;

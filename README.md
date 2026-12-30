@@ -1,18 +1,20 @@
-# Vahan Atlas | India Vehicle Registrations & RTO Explorer (V2.2)
+# Vahan Atlas | India Vehicle Registrations & RTO Explorer (V2.2.1)
 
-An independent, map-first web application hosted on **GitHub Pages** that visualises Indian vehicle registration statistics from MoRTH's **Parivahan Analytics** (`analytics.parivahan.gov.in`) alongside RTO office details and independently sourced OpenStreetMap candidate locations.
+An independent, map-first web application hosted on **GitHub Pages** that visualises Indian vehicle registration statistics from MoRTH's **Parivahan Analytics** (`analytics.parivahan.gov.in`) alongside RTO office details via Google Maps embeds.
 
 > **Disclaimer:** Vahan Atlas is an independent public data visualisation project. Registration statistics are sourced from MoRTH's Parivahan Analytics platform. This website is not affiliated with or endorsed by the Government of India.
 
-## V2.2 · Government boundaries and open street maps
+## V2.2.1 · Official government boundaries and Google Maps
 
-The choropleth now uses generalised Survey of India ABDB geometry (36 state/UT features plus four separately labelled internal disputed areas; 810 district-layer records). See [boundary sources](BOUNDARY_SOURCES.md). Local Leaflet street maps and custom office pins are backed by separately sourced OSM candidate points, currently six. Unconfirmed office points remain searchable but are not drawn. Historic V2.1 coverage statements below describe the earlier release.
+India’s choropleth uses generalised official Survey of India ABDB geometry (36 state/UT features plus four separately labelled internal disputed areas; 810 district-layer records). Source metadata publication 6 May 2026, state and district DBF update 17 November 2026, archive last modified 30 November 2026, retrieved and checked 30 December 2026. [Official ABDB catalogue](https://surveyofindia.gov.in/pages/administrative-boundary-data-base-abdb-) · [boundary audit](BOUNDARY_SOURCES.md).
+
+Google Maps office embeds, 92 existing custom RTO marker locations and external navigation links are restored. Approximate pins are coloured amber. The [Sources page](https://seekembrace.github.io/india-rto-explorer/sources.html#india-map) links the actual government data files, metadata, official political map, relevant policies and office contacts.
 
 ## V2.1.1 · Sources and privacy
 
 [Sources and privacy](https://seekembrace.github.io/india-rto-explorer/sources.html) · [Data register](DATA_LICENSE.md) · [Office review](OFFICE_SOURCES.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-All three CSV downloads append source, URL and retrieval information. Office maps load on request. The scheduled client stops new upstream calls after access denial, unexpected HTML or exhausted 429 retries. Review the open permissions in the data register before expanding collection.
+All three CSV downloads append source, URL and retrieval information. Office maps load on request in V2.1.1; embedded Google Maps is restored in V2.2.1. The scheduled client stops new upstream calls after access denial, unexpected HTML or exhausted 429 retries. Review the open permissions in the data register before expanding collection.
 
 ## V2.1 Highlights
 

@@ -11,24 +11,88 @@ body{margin:auto;max-width:44rem;padding:1.4rem 6vw 4rem;background:var(--bg);co
 a{color:var(--accent);text-underline-offset:.2em}nav{display:flex;justify-content:space-between;flex-wrap:wrap;font-weight:650;color:var(--accent)}
 h1,h2{line-height:1.15;letter-spacing:-.035em}h1{font-size:clamp(2rem,6vw,3rem);margin:3rem 0 1rem}h2{font-size:1.35rem}
 section{border-top:1px solid var(--line);margin-top:1.6rem;padding-top:.4rem}strong{color:var(--accent)}
+.source-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.7rem;margin:1rem 0}
+.source-facts>div{border:1px solid var(--line);padding:.8rem;border-radius:8px}
+.source-facts dt{font-size:.85rem;color:var(--accent);font-weight:650}
+.source-facts dd{margin:0;font-weight:600}
+li{margin:.35rem 0}
+details{margin:.8rem 0;padding:.7rem;border:1px solid var(--line);border-radius:8px}
+summary{cursor:pointer;font-weight:650;color:var(--accent)}
+@media(max-width:480px){.source-facts{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<nav><a href="./">← Vahan Atlas</a><span>v2.2 · 30 Dec 2026</span></nav>
+<nav><a href="./">← Vahan Atlas</a><span>v2.2.1 · 30 Dec 2026</span></nav>
 <main>
 <h1>Sources, licences &amp; privacy</h1>
 <p>Vahan Atlas is an independent project. MoRTH, NIC and the Government of India do not operate or endorse it.</p>
-<section><h2>Where the numbers come from</h2>
+<section id="vehicle-data"><h2>Vehicle registration data</h2>
 <p><strong>Source · Ministry of Road Transport and Highways, India</strong><br>
 <a target="_blank" rel="noreferrer" href="https://analytics.parivahan.gov.in/analytics/publicdashboard/vahan">Parivahan Analytics · VAHAN public dashboard ↗</a></p>
 <p>We group vehicle classes and fuels and calculate shares, comparisons and rankings. Active fleet counts and registrations during a period measure different things. The current year is incomplete. A refresh can retain earlier observations. CSV rows show the recorded retrieval time, or a labelled directory snapshot when an individual time is unavailable.</p>
-<p>When sharing these figures, credit MoRTH prominently, preserve the dates and context, and label your calculations. The <a target="_blank" rel="noreferrer" href="https://analytics.parivahan.gov.in/analytics/copyright">source policy ↗</a> requires accurate use and excludes separately credited third-party material. See the <a href="https://github.com/seekembrace/india-rto-explorer/blob/main/DATA_LICENSE.md">data register</a> for scope and unresolved permissions.</p></section>
-<section><h2>Offices and boundaries</h2>
-<p>Check the linked transport directory before travelling. A locality PIN or map marker does not establish jurisdiction. Boundaries are for orientation. The national and district map uses generalised Survey of India Administrative Boundary Database data. The 2021 geospatial guidelines permit digital display of SoI political maps; copyright is retained, and no open-data licence is claimed for the government files. Four internal disputed areas are retained without assigning vehicle totals. See the <a href="https://github.com/seekembrace/india-rto-explorer/blob/main/OFFICE_SOURCES.md">office records</a>.</p></section>
+<p>When sharing these figures, credit MoRTH prominently, preserve the dates and context, and label your calculations. The <a target="_blank" rel="noreferrer" href="https://analytics.parivahan.gov.in/analytics/copyright">source policy ↗</a> requires accurate use and excludes separately credited third-party material. See the <a href="https://github.com/seekembrace/india-rto-explorer/blob/main/DATA_LICENSE.md">data register</a> for scope and unresolved permissions.</p>
+<ul>
+<li><a href="https://morth.gov.in/" target="_blank" rel="noreferrer">Ministry of Road Transport and Highways</a></li>
+<li><a href="https://parivahan.gov.in/" target="_blank" rel="noreferrer">Parivahan Sewa</a></li>
+<li><a href="https://analytics.parivahan.gov.in/analytics/copyright" target="_blank" rel="noreferrer">Parivahan Analytics copyright policy</a></li>
+<li><a href="https://analytics.parivahan.gov.in/analytics/hyperlink" target="_blank" rel="noreferrer">Parivahan Analytics linking policy</a></li>
+<li><a href="https://www.morth.gov.in/sites/default/files/circulars_document/Data-Sharing-policy-20082025-merged.pdf" target="_blank" rel="noreferrer">MoRTH Data Sharing Policy, August 2025 (PDF)</a></li>
+</ul></section>
+<section id="india-map">
+<h2>India map · official government boundaries</h2>
+<p><strong>Source: Survey of India, Government of India.</strong> The national, state and district geography is generated from the official Administrative Boundary Data Base (ABDB) state and district vector layers listed on the Survey of India website. The displayed file is generalised for dashboard use and is separate from the Google Maps office embeds.</p>
+<dl class="source-facts">
+<div><dt>Source metadata publication date</dt><dd>6 May 2026</dd></div>
+<div><dt>State and district file DBF update</dt><dd>17 November 2026</dd></div>
+<div><dt>Official archive HTTP last modified</dt><dd>30 November 2026</dd></div>
+<div><dt>Retrieved and verified</dt><dd>30 December 2026</dd></div>
+</dl>
+<p>This is the current state and district dataset available from the official catalogue when checked on 30 December 2026. These dates refer to different source records; they do not imply that every boundary changed on those dates.</p>
+<ul>
+<li><a href="https://surveyofindia.gov.in/" target="_blank" rel="noreferrer">Survey of India official website</a></li>
+<li><a href="https://surveyofindia.gov.in/pages/administrative-boundary-data-base-abdb-" target="_blank" rel="noreferrer">Official ABDB catalogue</a></li>
+<li><a href="https://surveyofindia.gov.in/documents/State_District_Subdistrict_PAN%20INDIA.rar" target="_blank" rel="noreferrer">Actual state, district and subdistrict boundary dataset (RAR archive)</a></li>
+<li><a href="https://surveyofindia.gov.in/documents/Metadata_ABDB.zip" target="_blank" rel="noreferrer">Government metadata for the exact dataset (ZIP)</a></li>
+<li><a href="https://surveyofindia.gov.in/pages/outline-maps-of-india" target="_blank" rel="noreferrer">Official international boundary outline catalogue</a> · <a href="https://surveyofindia.gov.in/documents/Outline_of_India.rar" target="_blank" rel="noreferrer">Vector reference used for verification</a></li>
+<li><a href="https://surveyofindia.gov.in/pages/political-map-of-india" target="_blank" rel="noreferrer">Official 2026 political map catalogue</a> · <a href="https://surveyofindia.gov.in/UserFiles/files/POLMAP_ENGLISH-2026.pdf" target="_blank" rel="noreferrer">English 13th edition (PDF)</a></li>
+<li><a href="https://onlinemaps.surveyofindia.gov.in/GeospatialGuidelines.aspx" target="_blank" rel="noreferrer">Government geospatial guidelines, 2021, paragraph 8(xiii)</a></li>
+<li><a href="https://surveyofindia.gov.in/pages/copyright-policy" target="_blank" rel="noreferrer">Survey of India copyright policy</a></li>
+</ul>
+<p>The dataset metadata retains copyright. The 2021 guidelines permit digital display of SoI political maps. The government files have no asserted general open-data licence. Four internal disputed areas are retained separately. See the <a href="https://github.com/seekembrace/india-rto-explorer/blob/main/BOUNDARY_SOURCES.md">boundary provenance and verification report</a>.</p>
+</section>
+<section id="offices">
+<h2>RTO office information and Google Maps</h2>
+<p>Google Maps provides local office listings, street maps and navigation. The national map is sourced from Survey of India. Check the government directory before travelling; a listed or approximate map point does not establish jurisdiction. The provenance of some older coordinates and addresses remains unconfirmed.</p>
+<details><summary>Government directories and official references used</summary>
+<ul>
+<li><a href="https://megtransport.gov.in/gro.html" target="_blank" rel="noreferrer">Meghalaya Transport Department (ML-05)</a></li>
+<li><a href="https://transport.mizoram.gov.in/uploads/attachments/2022/05/b6e09a79a8f3b731eb4ecf7c4da7c248/citizens-charter-transport-department-2022.pdf#page=9" target="_blank" rel="noreferrer">Mizoram Transport Department citizens' charter (MZ-01)</a></li>
+<li><a href="https://punjab.gov.in/government/departments/department-of-transport/" target="_blank" rel="noreferrer">Punjab Transport Department (PB-02)</a></li>
+<li><a href="https://tumkur.nic.in/en/regional-transport-office/" target="_blank" rel="noreferrer">Tumakuru district RTO (KA-06)</a></li>
+<li><a href="https://kolar.nic.in/en/officers/" target="_blank" rel="noreferrer">Kolar district officers (KA-07)</a></li>
+<li><a href="https://kolar.nic.in/en/whoswho/venkatesulu-j/" target="_blank" rel="noreferrer">Kolar district contact listing (KA-08)</a></li>
+<li><a href="https://mysore.nic.in/en/service/driving-license/" target="_blank" rel="noreferrer">Mysuru district services (KA-09, KA-45, KA-55)</a></li>
+<li><a href="https://chitradurga.nic.in/en/directory/regional-transport-office-chitradurga/" target="_blank" rel="noreferrer">Chitradurga district RTO (KA-16)</a></li>
+<li><a href="https://udupi.nic.in/en/ddmp-sample/" target="_blank" rel="noreferrer">Udupi district reference (KA-20)</a></li>
+<li><a href="https://gadag.nic.in/en/directory/" target="_blank" rel="noreferrer">Gadag district directory (KA-26)</a></li>
+<li><a href="https://yadgir.nic.in/en/contact-directory-2/" target="_blank" rel="noreferrer">Yadgir district directory (KA-33)</a></li>
+<li><a href="https://raichur.nic.in/en/department/rto-contact-en/" target="_blank" rel="noreferrer">Raichur district RTO contacts (KA-36)</a></li>
+<li><a href="https://chikkaballapur.nic.in/en/department/regional-transport-office/" target="_blank" rel="noreferrer">Chikkaballapur district RTO (KA-40)</a></li>
+<li><a href="https://transport.wb.gov.in/governance-services/vehicle-registration/" target="_blank" rel="noreferrer">West Bengal registration series</a></li>
+<li><a href="https://himachal.nic.in/ControlsAsync/ViewFTPFile?qs=KI3gZ53zz1yE7zQVTWhaOzP%2Beb3cLZ68p63GiWXU6hxPv4lhhQJE0Stvwql6uwkP3VAH53czogHOU17S%2F3Oew%2F2KaNIppPfG#page=58" target="_blank" rel="noreferrer">Himachal Pradesh Motor Vehicles Rules (registration series)</a></li>
+</ul>
+<p>See also the <a href="https://github.com/seekembrace/india-rto-explorer/blob/main/OFFICE_SOURCES.md">office source register</a>. Each office card links its government contact source where available.</p>
+</details>
+<ul>
+<li><a href="https://www.google.com/maps/" target="_blank" rel="noreferrer">Google Maps</a></li>
+<li><a href="https://www.google.com/help/terms_maps/" target="_blank" rel="noreferrer">Google Maps terms</a></li>
+<li><a href="https://developers.google.com/maps/documentation/places/web-service/policies" target="_blank" rel="noreferrer">Google Places data usage policies</a></li>
+</ul>
+</section>
 <section><h2>What your browser shares</h2>
 <p>GitHub Pages receives site requests. Google Fonts receives font requests. These services can see network information such as your IP address. The app stores up to six recent selections and your proxy preference in this browser. Clear site data to remove them.</p>
-<p>Loading a local office map requests street tiles from OpenStreetMap. Opening an OSM search sends the office name to that service. Only independently sourced OSM candidate points are plotted. A configured refresh proxy receives health checks and, for live counts, the selected codes and year. Only use a proxy you trust. This explorer shows aggregate statistics and does not look up vehicle owners.</p>
-<p><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy</a> · <a href="https://policies.google.com/privacy">Google privacy</a> · <a href="https://www.openstreetmap.org/copyright">OpenStreetMap ODbL</a> · <a href="https://operations.osmfoundation.org/policies/tiles/">Tile usage</a> · <a href="./dependency-licenses.txt">Software licences</a></p></section>
+<p>Opening an office card can load a Google Maps embed for the selected office. Opening the map link sends the office query and, when available, its Place ID to Google. A configured refresh proxy receives health checks and, for live counts, the selected codes and year. Only use a proxy you trust. This explorer shows aggregate statistics and does not look up vehicle owners.</p>
+<p><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy</a> · <a href="https://policies.google.com/privacy">Google privacy</a> · <a href="https://www.google.com/help/terms_maps/">Google Maps terms</a> · <a href="./dependency-licenses.txt">Software licences</a></p></section>
 <section><h2>Corrections and removal requests</h2>
 <p>Use a <a href="https://github.com/seekembrace/india-rto-explorer/issues/new">public GitHub issue</a> to identify the page or office code, the disputed material and the correction or removal requested. Include a public source where possible. Keep personal details and confidential evidence out of public issues.</p></section>
 </main></body></html>

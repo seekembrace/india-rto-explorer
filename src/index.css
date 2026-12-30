@@ -1334,10 +1334,24 @@ a:focus-visible {
   }
 }
 
-.office-map-card { display: grid; gap: 7px; margin: 8px 0; }
-.office-leaflet-map { height: 240px; width:100%; border:1px solid var(--border); border-radius:10px; z-index:0; background:var(--bg-subtle); }
-.office-map-card small, .office-map-unavailable { color:var(--text-secondary); font-size:11.5px; }
-.atlas-leaflet-icon { background:transparent; border:none; }
-.atlas-office-pin { display:grid; place-items:center; width:36px; height:32px; border-radius:12px 12px 12px 0; transform:rotate(-45deg); color:#fff; background:#0f766e; border:2px solid white; box-shadow:0 2px 5px #0005; }
-.atlas-office-pin b { transform:rotate(45deg); font-size:9px; letter-spacing:.2px; }
-.office-leaflet-map .leaflet-control-attribution { color:#243236; font-size:10px; }
+/* Always-visible provenance, including mobile (the other strips can collapse). */
+.map-source-strip {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:3px 8px;
+  order:3;
+  flex:1 1 100%;
+  padding:5px 8px;
+  background:var(--bg-elevated);
+  border:1px solid var(--border);
+  border-radius:8px;
+  color:var(--text-secondary);
+  font-size:10px;
+  line-height:1.35;
+  box-sizing:border-box;
+}
+.map-source-strip a { color:var(--accent-ink); font-weight:700; text-decoration:underline; }
+@media(max-width:767px) {
+  .map-source-strip { gap:2px 7px; font-size:10px; }
+}

@@ -9,6 +9,7 @@ export function Footer({ manifest }: { manifest: ManifestPayload | null }) {
       </p>
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', marginTop: 6 }}>
         <a href="./sources.html">Sources, licences &amp; privacy</a>
+        <a href="./sources.html#india-map">India map source &amp; date</a>
         <a href="https://analytics.parivahan.gov.in/analytics/publicdashboard/vahan" target="_blank" rel="noreferrer">
           Parivahan Analytics <ExternalLink size={10} />
         </a>

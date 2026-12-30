@@ -1,6 +1,6 @@
-# Data sources and reuse | V2.2
+# Data sources and reuse | V2.2.1
 
-Reviewed 28 December 2026. This register records known terms and open questions. It grants no new licence over software, data or branding.
+Reviewed 30 December 2026. This register records known terms and open questions. It grants no new licence over software, data or branding.
 
 ## Registration figures and reporting offices
 
@@ -16,11 +16,11 @@ The synchroniser uses same-day checkpoints, bounded concurrency and shared backo
 
 ## Office locations
 
-See the [office review](OFFICE_SOURCES.md). Google [Places policies](https://developers.google.com/maps/documentation/places/web-service/policies) exempt Place IDs from caching limits. This does not grant rights over nearby address, coordinate or listing data. The original acquisition method is unclear. Confirm source-specific terms before reuse. Legacy coordinates are not used in the new map. Six separately sourced OpenStreetMap candidate points are contained in src/data/osmOffices.ts, licensed under ODbL 1.0, with individual feature references.
+See the [office review](OFFICE_SOURCES.md). Google [Places policies](https://developers.google.com/maps/documentation/places/web-service/policies) exempt Place IDs from caching limits. This does not grant rights over nearby address, coordinate or listing data. The original acquisition method is unclear. Confirm source-specific terms before reuse. Google Maps office embeds, Place ID links and the existing 92 curated coordinates have been restored at the user’s request. Approximate pins remain identified. Their provenance and field-level reuse rights are still unresolved; the restoration does not establish clearance. National and state boundaries remain sourced from Survey of India.
 
 ## Boundaries
 
-The original topology has been replaced by generalised official Survey of India Administrative Boundary Database (ABDB) state and district layers. See [boundary audit and reproduction basis](BOUNDARY_SOURCES.md). Digital display and printing are permitted by paragraph 8(xiii) of the 2021 DST guidelines. The product metadata retains copyright; this is not a blanket open-data licence or permission to distribute the raw archives. Do not infer RTO jurisdiction from this file.
+The original topology has been replaced by generalised official Survey of India Administrative Boundary Database (ABDB) state and district layers. The state and district metadata was published 6 May 2026, the source DBFs were updated 17 November 2026, and the official archive reports an HTTP last-modified date of 30 November 2026. The files were retrieved on 30 December 2026 from the [official ABDB catalogue](https://surveyofindia.gov.in/pages/administrative-boundary-data-base-abdb-). See [boundary audit and reproduction basis](BOUNDARY_SOURCES.md). Digital display and printing are permitted by paragraph 8(xiii) of the 2021 DST guidelines. The product metadata retains copyright; this is not a blanket open-data licence or permission to distribute the raw archives. Do not infer RTO jurisdiction from this file.
 
 ## Project identity and requests
 
