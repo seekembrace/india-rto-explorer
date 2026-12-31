@@ -51,7 +51,7 @@ jobs:
           curl -fsS --retry 12 --retry-connrefused --retry-delay 1 http://localhost:4176/
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/browser.cjs
           if [[ "${GITHUB_REF}" == 'refs/heads/fix/phase-1-consistency' ]]; then
-            PHASE1_BASELINE=1 NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/phase1-screenshots.cjs
+            NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/phase1-screenshots.cjs
           fi
       - uses: actions/upload-artifact@v4
         if: always() && github.ref == 'refs/heads/fix/phase-1-consistency'

@@ -62,7 +62,7 @@ export function RankingsTable({
           code: st.code,
           name: st.name,
           totalActive: st.totalActive,
-          periodCount: getCountForTimeframe(st, timeframe) ?? 0,
+          periodCount: getCountForTimeframe(st, timeframe),
           evShare: getEvShare(fuel),
           twoWShare: getTwoWheelerShare(cls),
           perOffice: st.registeringCount > 0 ? Math.round(st.totalActive / st.registeringCount) : 0,
@@ -179,8 +179,8 @@ export function RankingsTable({
                 <td className="tabular" style={{ textAlign: 'right', fontWeight: 700 }} title={formatExactIN(r.totalActive)}>
                   {formatCompactIN(r.totalActive)}
                 </td>
-                <td className="tabular" style={{ textAlign: 'right' }} title={formatExactIN(r.periodCount)}>
-                  {formatCompactIN(r.periodCount)}
+                <td className="tabular" style={{ textAlign: 'right' }} title={r.periodCount === null ? "Data unavailable" : formatExactIN(r.periodCount)}>
+                  {r.periodCount === null ? "Data unavailable" : formatCompactIN(r.periodCount)}
                 </td>
                 <td className="tabular" style={{ textAlign: 'right', color: 'var(--ev)', fontWeight: 700 }}>
                   {r.evShare !== null ? `${r.evShare.toFixed(1)}%` : 'n/a'}

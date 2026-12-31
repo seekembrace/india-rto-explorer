@@ -144,11 +144,9 @@ export function getStateMetricValue(st: StateRecord | undefined, metric: MapMetr
   const cls = getBreakdownForTimeframe(st.vehicleClass, st.classByYear, tf);
   switch (metric) {
     case 'total':
-      return st.totalActive;
     case 'ytd':
-      return st.ytdCount;
     case 'prev':
-      return st.prevYearCount;
+      return getCountForTimeframe(st, tf);
     case 'evCount':
       return fuel ? fuel.electric : null;
     case 'evShare':
@@ -164,9 +162,12 @@ export function getStateMetricValue(st: StateRecord | undefined, metric: MapMetr
     case 'dieselShare':
       return getFuelShare(fuel, 'diesel');
     case 'vehiclesPerOffice':
-      return st.registeringCount > 0 ? Math.round(st.totalActive / st.registeringCount) : null;
+      {
+        const count = getCountForTimeframe(st, tf);
+        return st.registeringCount > 0 && count !== null ? Math.round(count / st.registeringCount) : null;
+      }
     default:
-      return st.totalActive;
+      return null;
   }
 }
 

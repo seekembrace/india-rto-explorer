@@ -4,12 +4,13 @@ import { parseRtoInput } from '../utils/rtoCodes';
 import {
   getBreakdownForTimeframe,
   getCountForTimeframe,
+  getStateMetricValue,
   getEvShare,
   getTimeframeLabel,
   getTwoWheelerShare,
 } from '../utils/calculations';
 import { searchDirectory } from '../services/searchService';
-import type { RtoDirectoryEntry } from '../types';
+import type { RtoDirectoryEntry, StateRecord } from '../types';
 
 const SAMPLE_RTOS: RtoDirectoryEntry[] = [
   {
@@ -169,4 +170,23 @@ it('keeps map links distinct from approximate pins and contact sources',()=>{
       expect(r.coords[1]).toBeLessThan(38);
     }
   }
+});
+
+it('uses the selected reporting period for map counts, shares and vehicles per office', () => {
+  const state = { totalActive: 1000, ytdCount: 100, prevYearCount: 90, fiveYearCount: 450,
+    series: [{ year: 2024, count: 80 }], registeringCount: 10,
+    fuel: { ytd: { petrol: 80, diesel: 0, electric: 20, cngLpg: 0, hybrid: 0, other: 0 },
+      active: { petrol: 950, diesel: 0, electric: 50, cngLpg: 0, hybrid: 0, other: 0 } },
+  } as StateRecord;
+  expect(getStateMetricValue(state, 'total', 'ytd')).toBe(100);
+  expect(getStateMetricValue(state, 'total', 'active')).toBe(1000);
+  expect(getStateMetricValue(state, 'total', 'prev')).toBe(90);
+  expect(getStateMetricValue(state, 'total', 'fiveYear')).toBe(450);
+  expect(getStateMetricValue(state, 'total', 'year:2024')).toBe(80);
+  expect(getStateMetricValue(state, 'total', 'year:2000')).toBeNull();
+  expect(getStateMetricValue(state, 'vehiclesPerOffice', 'ytd')).toBe(10);
+  expect(getStateMetricValue(state, 'vehiclesPerOffice', 'active')).toBe(100);
+  expect(getStateMetricValue(state, 'evShare', 'ytd')).toBe(20);
+  expect(getStateMetricValue(state, 'evShare', 'active')).toBe(5);
+  expect(getStateMetricValue(state, 'evCount', 'year:2000')).toBeNull();
 });

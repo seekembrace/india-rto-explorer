@@ -10,7 +10,7 @@ import { STATE_THEMES } from '../../data/stateThemes';
 import { CURATED_RTOS } from '../../data/curatedRtos';
 import { BOUNDARY_SOURCE } from '../../data/boundarySource';
 import { StateFlagBadge } from '../StateFlagBadge';
-import { getEvShare, getStateMetricValue, getTwoWheelerShare } from '../../utils/calculations';
+import { getBreakdownForTimeframe, getCountForTimeframe, getEvShare, getStateMetricValue, getTimeframeLabel, getTwoWheelerShare } from '../../utils/calculations';
 import { formatCompactIN } from '../../utils/format';
 
 interface StateProps {
@@ -31,6 +31,7 @@ interface IndiaMapProps {
   timeframe: Timeframe;
   ytdYear: number;
   prevYear: number;
+  fiveYearRange: [number, number];
   darkMode: boolean;
   onMetricChange: (m: MapMetric) => void;
   onSelectState: (stateCode: string | null) => void;
@@ -40,24 +41,24 @@ interface IndiaMapProps {
 const LIGHT_RAMP = ['#d7ece8', '#a8d8d0', '#70bfb4', '#389f93', '#157d73', '#0a534c'];
 const DARK_RAMP = ['#173036', '#184b4d', '#196966', '#1f8a82', '#28b3a4', '#5eead4'];
 
-function getMetricMeta(metric: MapMetric, ytdYear: number, prevYear: number): { short: string; title: string; isPct: boolean } {
+function getMetricMeta(metric: MapMetric, ytdYear: number, prevYear: number, periodLabel: string): { short: string; title: string; isPct: boolean } {
   switch (metric) {
-    case 'total': return { short: 'Active', title: 'Total Active Vehicles', isPct: false };
+    case 'total': return { short: 'Count', title: periodLabel === 'Total Active Vehicles' ? periodLabel : `Registrations · ${periodLabel}`, isPct: false };
     case 'ytd': return { short: `${ytdYear} YTD`, title: `${ytdYear} Registrations (YTD)`, isPct: false };
     case 'prev': return { short: `${prevYear}`, title: `${prevYear} Registrations`, isPct: false };
-    case 'evCount': return { short: 'EV Count', title: 'EV Registrations', isPct: false };
-    case 'evShare': return { short: 'EV %', title: 'Electric Share (%)', isPct: true };
-    case 'twoWheelerShare': return { short: '2W %', title: 'Two-Wheeler Share (%)', isPct: true };
-    case 'carShare': return { short: 'Car %', title: 'Passenger Car Share (%)', isPct: true };
-    case 'commercialShare': return { short: 'Comm %', title: 'Commercial Vehicle Share (%)', isPct: true };
-    case 'petrolShare': return { short: 'Petrol %', title: 'Petrol Share (%)', isPct: true };
-    case 'dieselShare': return { short: 'Diesel %', title: 'Diesel Share (%)', isPct: true };
-    case 'vehiclesPerOffice': return { short: 'Veh/RTO', title: 'Active Vehicles per Registering Office', isPct: false };
+    case 'evCount': return { short: 'EV Count', title: `EV count · ${periodLabel}`, isPct: false };
+    case 'evShare': return { short: 'EV %', title: `Electric Share (%) · ${periodLabel}`, isPct: true };
+    case 'twoWheelerShare': return { short: '2W %', title: `Two-Wheeler Share (%) · ${periodLabel}`, isPct: true };
+    case 'carShare': return { short: 'Car %', title: `Passenger Car Share (%) · ${periodLabel}`, isPct: true };
+    case 'commercialShare': return { short: 'Comm %', title: `Commercial Vehicle Share (%) · ${periodLabel}`, isPct: true };
+    case 'petrolShare': return { short: 'Petrol %', title: `Petrol Share (%) · ${periodLabel}`, isPct: true };
+    case 'dieselShare': return { short: 'Diesel %', title: `Diesel Share (%) · ${periodLabel}`, isPct: true };
+    case 'vehiclesPerOffice': return { short: 'Veh/RTO', title: `Vehicles per Registering Office · ${periodLabel}`, isPct: false };
   }
 }
 
-const QUICK_METRICS: MapMetric[] = ['total', 'ytd', 'evShare', 'twoWheelerShare'];
-const EXTRA_METRICS: MapMetric[] = ['prev', 'evCount', 'carShare', 'commercialShare', 'petrolShare', 'dieselShare', 'vehiclesPerOffice'];
+const QUICK_METRICS: MapMetric[] = ['total', 'evShare', 'twoWheelerShare'];
+const EXTRA_METRICS: MapMetric[] = ['evCount', 'carShare', 'commercialShare', 'petrolShare', 'dieselShare', 'vehiclesPerOffice'];
 
 export function IndiaMap({
   states,
@@ -67,6 +68,7 @@ export function IndiaMap({
   timeframe,
   ytdYear,
   prevYear,
+  fiveYearRange,
   darkMode,
   onMetricChange,
   onSelectState,
@@ -130,20 +132,21 @@ export function IndiaMap({
   }, []);
 
   const ramp = darkMode ? DARK_RAMP : LIGHT_RAMP;
-  const metaInfo = getMetricMeta(metric, ytdYear, prevYear);
+  const periodLabel = getTimeframeLabel(timeframe, ytdYear, prevYear, fiveYearRange);
+  const metaInfo = getMetricMeta(metric, ytdYear, prevYear, periodLabel);
 
   const formatMetricVal = (val: number | null): string => {
-    if (val === null) return 'Unavailable';
+    if (val === null) return 'Data unavailable';
     return metaInfo.isPct ? `${val.toFixed(1)}%` : formatCompactIN(val);
   };
 
   const scaleInfo = useMemo(() => {
     const vals = Object.values(states)
       .map((s) => getStateMetricValue(s, metric, timeframe))
-      .filter((v): v is number => v !== null && v > 0)
+      .filter((v): v is number => v !== null && v >= 0)
       .sort((a, b) => a - b);
     if (!vals.length) {
-      return { thresholds: [0, 0, 0, 0, 0], min: 0, mid: 0, max: 0 };
+      return { thresholds: [0, 0, 0, 0, 0], min: null, mid: null, max: null };
     }
     const q = (p: number) => vals[Math.min(vals.length - 1, Math.floor(p * (vals.length - 1)))];
     return {
@@ -157,7 +160,8 @@ export function IndiaMap({
   const getColor = (stateCode: string | undefined) => {
     if (!stateCode || !states[stateCode]) return 'var(--map-empty)';
     const val = getStateMetricValue(states[stateCode], metric, timeframe);
-    if (val === null || val <= 0) return 'var(--map-empty)';
+    if (val === null) return 'var(--map-empty)';
+    if (val === 0) return ramp[0];
     const t = scaleInfo.thresholds;
     let idx = 0;
     for (let i = 0; i < t.length; i++) {
@@ -318,7 +322,7 @@ export function IndiaMap({
                   className={`metric-tab ${metric === m ? 'active' : ''}`}
                   onClick={() => onMetricChange(m)}
                 >
-                  {getMetricMeta(m, ytdYear, prevYear).short}
+                  {getMetricMeta(m, ytdYear, prevYear, periodLabel).short}
                 </button>
               ))}
             </div>
@@ -333,7 +337,7 @@ export function IndiaMap({
               <option value="">More…</option>
               {EXTRA_METRICS.map((m) => (
                 <option key={m} value={m}>
-                  {getMetricMeta(m, ytdYear, prevYear).title}
+                  {getMetricMeta(m, ytdYear, prevYear, periodLabel).title}
                 </option>
               ))}
             </select>
@@ -547,35 +551,37 @@ export function IndiaMap({
         </div>
       )}
 
-      {/* Standalone vernacular state name + verified flag badge on zoomed map */}
-      {selectedStateCode && STATE_THEMES[selectedStateCode] && (() => {
-        const stTheme = STATE_THEMES[selectedStateCode];
-        return (
-          <div className="map-vernacular-badge" aria-label={`${selectedStateMeta?.name || selectedStateCode} in ${stTheme.nativeLang}`}>
-            {stTheme.flag && <StateFlagBadge flag={stTheme.flag} width={30} />}
-            <div>
-              <div
-                style={{
-                  fontFamily: stTheme.scriptFont,
-                  fontStyle: 'italic',
-                  fontWeight: 700,
-                  fontSize: 20,
-                  lineHeight: 1.28,
-                  color: 'var(--accent-ink)',
-                }}
-              >
-                {stTheme.nativeName}
-              </div>
-              <div style={{ fontSize: 10.5, color: 'var(--text-muted)', fontWeight: 600 }}>
-                {stTheme.paletteName}
-              </div>
-            </div>
-          </div>
-        );
-      })()}
-
       {/* Bottom Overlay: Small UT Quick Select + Dynamic Legend */}
       <div className="map-overlay-bottom">
+        {/* Standalone vernacular state name + verified flag badge on zoomed map */}
+        {selectedStateCode && STATE_THEMES[selectedStateCode] && (() => {
+          const stTheme = STATE_THEMES[selectedStateCode];
+          return (
+            <div className="map-badge-row">
+              <div className="map-vernacular-badge" aria-label={`${selectedStateMeta?.name || selectedStateCode} in ${stTheme.nativeLang}`}>
+                {stTheme.flag && <StateFlagBadge flag={stTheme.flag} width={30} />}
+                <div>
+                  <div
+                    style={{
+                      fontFamily: stTheme.scriptFont,
+                      fontStyle: 'italic',
+                      fontWeight: 700,
+                      fontSize: 20,
+                      lineHeight: 1.28,
+                      color: 'var(--accent-ink)',
+                    }}
+                  >
+                    {stTheme.nativeName}
+                  </div>
+                  <div style={{ fontSize: 10.5, color: 'var(--text-muted)', fontWeight: 600 }}>
+                    {stTheme.paletteName}
+                  </div>
+                </div>
+            </div>
+            </div>
+          );
+        })()}
+
         <div className="map-source-strip" aria-label="India map source">
           <a href={BOUNDARY_SOURCE.catalogue} target="_blank" rel="noreferrer">Survey of India, Government of India</a>
           <span>ABDB archive modified {BOUNDARY_SOURCE.archiveModifiedLabel} · Retrieved {BOUNDARY_SOURCE.retrievedLabel}</span>
@@ -638,24 +644,26 @@ export function IndiaMap({
           </div>
           {hoveredState ? (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '2px 12px', fontSize: 11.5 }}>
-              <span style={{ color: 'var(--text-muted)' }}>{metaInfo.short}</span>
+              <span style={{ color: 'var(--text-muted)' }}>{metaInfo.short} · {periodLabel}</span>
               <span className="tabular" style={{ fontWeight: 800, color: 'var(--accent-ink)' }}>
                 {formatMetricVal(getStateMetricValue(hoveredState, metric, timeframe))}
               </span>
-              <span style={{ color: 'var(--text-muted)' }}>Active Total</span>
-              <span className="tabular" style={{ fontWeight: 700 }}>{formatCompactIN(hoveredState.totalActive)}</span>
+              {metric !== 'total' && <>
+                <span style={{ color: 'var(--text-muted)' }}>{periodLabel}</span>
+                <span className="tabular" style={{ fontWeight: 700 }}>{(() => { const count = getCountForTimeframe(hoveredState, timeframe); return count === null ? 'Data unavailable' : formatCompactIN(count); })()}</span>
+              </>}
               <span style={{ color: 'var(--text-muted)' }}>EV Share</span>
               <span className="tabular" style={{ color: 'var(--ev)', fontWeight: 700 }}>
                 {(() => {
-                  const s = getEvShare(hoveredState.fuel.ytd);
-                  return s !== null ? `${s.toFixed(1)}%` : 'n/a';
+                  const s = getEvShare(getBreakdownForTimeframe(hoveredState.fuel, hoveredState.fuelByYear, timeframe));
+                  return s !== null ? `${s.toFixed(1)}%` : 'Data unavailable';
                 })()}
               </span>
               <span style={{ color: 'var(--text-muted)' }}>2W Share</span>
               <span className="tabular">
                 {(() => {
-                  const s = getTwoWheelerShare(hoveredState.vehicleClass.ytd);
-                  return s !== null ? `${s.toFixed(1)}%` : 'n/a';
+                  const s = getTwoWheelerShare(getBreakdownForTimeframe(hoveredState.vehicleClass, hoveredState.classByYear, timeframe));
+                  return s !== null ? `${s.toFixed(1)}%` : 'Data unavailable';
                 })()}
               </span>
               <span style={{ color: 'var(--text-muted)' }}>Verified RTOs</span>

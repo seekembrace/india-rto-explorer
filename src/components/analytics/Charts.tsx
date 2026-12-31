@@ -28,12 +28,12 @@ export function FuelDistribution({
   }
 
   const items = [
-    { key: 'petrol', label: 'Petrol / Ethanol', val: data.petrol, color: 'var(--series-1, var(--petrol))' },
-    { key: 'diesel', label: 'Diesel', val: data.diesel, color: 'var(--diesel)' },
-    { key: 'electric', label: 'Electric (EV)', val: data.electric, color: 'var(--series-2, var(--ev))' },
-    { key: 'cngLpg', label: 'CNG / LPG', val: data.cngLpg, color: 'var(--series-3, var(--cng))' },
-    { key: 'hybrid', label: 'Hybrid', val: data.hybrid, color: 'var(--hybrid)' },
-    { key: 'other', label: 'Other', val: data.other, color: 'var(--other)' },
+    { key: 'petrol', label: 'Petrol / Ethanol', val: data.petrol, color: 'var(--fuel-petrol)' },
+    { key: 'diesel', label: 'Diesel', val: data.diesel, color: 'var(--fuel-diesel)' },
+    { key: 'electric', label: 'Electric (EV)', val: data.electric, color: 'var(--fuel-electric)' },
+    { key: 'cngLpg', label: 'CNG / LPG', val: data.cngLpg, color: 'var(--fuel-cng)' },
+    { key: 'hybrid', label: 'Hybrid', val: data.hybrid, color: 'var(--fuel-hybrid)' },
+    { key: 'other', label: 'Other', val: data.other, color: 'var(--fuel-other)' },
   ].filter((x) => x.val > 0);
 
   return (
@@ -92,9 +92,9 @@ export function VehicleDistribution({
   }
 
   const items = [
-    { key: 'twoWheeler', label: '2-Wheelers', val: data.twoWheeler, color: 'var(--series-1, #0f766e)' },
-    { key: 'lmvCar', label: 'Cars / LMV', val: data.lmvCar, color: 'var(--series-2, #0284c7)' },
-    { key: 'threeWheeler', label: '3W / E-Rickshaw', val: data.threeWheeler, color: 'var(--series-3, #d97706)' },
+    { key: 'twoWheeler', label: '2-Wheelers', val: data.twoWheeler, color: '#0f766e' },
+    { key: 'lmvCar', label: 'Cars / LMV', val: data.lmvCar, color: '#0284c7' },
+    { key: 'threeWheeler', label: '3W / E-Rickshaw', val: data.threeWheeler, color: '#d97706' },
     { key: 'commercialHeavy', label: 'Commercial / Heavy', val: data.commercialHeavy, color: '#475569' },
     { key: 'tractorAgri', label: 'Tractor / Agri', val: data.tractorAgri, color: '#65a30d' },
     { key: 'other', label: 'Other', val: data.other, color: '#94a3b8' },
@@ -233,7 +233,7 @@ export function RegistrationTrend({
             <strong>
               {hovered.year} {hovered.year === ytdYear ? '(YTD, incomplete)' : ''}
             </strong>
-            <span className="tabular" style={{ color: 'var(--accent-ink)', fontWeight: 700 }}>
+            <span className="tabular" style={{ color: 'var(--chart-ink)', fontWeight: 700 }}>
               {formatExactIN(hovered.count)}
               {hoveredYoy !== null && (
                 <span style={{ color: hoveredYoy >= 0 ? 'var(--ev)' : '#dc2626', marginLeft: 6, fontWeight: 600 }}>
@@ -270,8 +270,8 @@ export function RegistrationTrend({
                   width={barW}
                   height={h}
                   rx={3}
-                  fill={isHot ? 'var(--accent-hover)' : isYtd ? 'var(--accent)' : 'var(--border-strong)'}
-                  stroke={isYtd ? 'var(--accent)' : 'none'}
+                  fill={isHot ? 'var(--chart-hover)' : isYtd ? 'var(--chart-accent)' : 'var(--chart-muted)'}
+                  stroke={isYtd ? 'var(--chart-accent)' : 'none'}
                   strokeDasharray={isYtd ? '2,2' : undefined}
                 />
                 <text
@@ -292,7 +292,7 @@ export function RegistrationTrend({
           <g>
             <polyline
               fill="none"
-              stroke="var(--accent)"
+              stroke="var(--chart-accent)"
               strokeWidth={2.2}
               strokeLinejoin="round"
               points={linePoints.map((p) => `${p.x},${p.y}`).join(' ')}
@@ -307,8 +307,8 @@ export function RegistrationTrend({
                     cx={x}
                     cy={y}
                     r={isHot ? 5 : 3.5}
-                    fill={isYtd ? 'var(--bg-elevated)' : 'var(--accent)'}
-                    stroke="var(--accent)"
+                    fill={isYtd ? 'var(--bg-elevated)' : 'var(--chart-accent)'}
+                    stroke="var(--chart-accent)"
                     strokeWidth={2}
                   />
                   <text

@@ -43,7 +43,7 @@ export function CoverageTable({states,directory,selected,onSelect}:Props) {
       {visible.map(({st,matches,total})=><button key={st.code} type="button" onClick={()=>onSelect(st.code)}
         style={{display:'block',width:'100%',cursor:'pointer',textAlign:'left',padding:'9px 4px',border:0,background:'transparent',color:'var(--text)',font:'inherit'}}>
         <span style={{display:'flex',justifyContent:'space-between',gap:8}}><strong>{st.name}</strong><span style={{whiteSpace:'nowrap'}}>{matches} / {total}</span></span>
-        <span style={{display:'block',height:5,marginTop:4,borderRadius:4,background:'var(--border)'}}><span style={{display:'block',height:'100%',borderRadius:4,background:'var(--accent)',width:100*matches/total+'%'}} /></span>
+        <span style={{display:'block',height:5,marginTop:4,borderRadius:4,background:'var(--border)'}}><span style={{display:'block',height:'100%',borderRadius:4,background:'var(--chart-accent)',width:100*matches/total+'%'}} /></span>
         <small>{st.status==='stale'?'Retained':'State totals'} · {formatDateTimeIST(st.fetchedAt)}</small>
       </button>)}
     </div>

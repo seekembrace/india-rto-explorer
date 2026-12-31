@@ -55,7 +55,7 @@ function parseRouteHash(directory: RtoDirectoryEntry[], ytdYear: number, prevYea
   const params = new URLSearchParams(queryPart || '');
 
   const metricParam = params.get('metric') as MapMetric | null;
-  const metric = metricParam && VALID_METRICS.has(metricParam) ? metricParam : undefined;
+  const metric = metricParam && VALID_METRICS.has(metricParam) ? (metricParam === 'ytd' || metricParam === 'prev' ? 'total' : metricParam) : undefined;
 
   const yearParam = params.get('year');
   let timeframe: Timeframe | undefined;
@@ -68,7 +68,11 @@ function parseRouteHash(directory: RtoDirectoryEntry[], ytdYear: number, prevYea
     else if (/^\d{4}$/.test(yearParam)) timeframe = `year:${Number(yearParam)}`;
   }
 
-  if (pathPart==='coverage') return { stateCode:null,rtoCode:null,invalidCode:null,tab:'sources' };
+  // Old count-metric links still select the corresponding period unless an explicit year is present.
+  if (!timeframe && (metricParam === 'ytd' || metricParam === 'prev')) timeframe = metricParam;
+  if (!timeframe && metricParam === 'total') timeframe = 'active';
+  if (pathPart==='coverage') return { stateCode:null,rtoCode:null,invalidCode:null,tab:'sources',metric,timeframe };
+  if (!pathPart) return { stateCode:null,rtoCode:null,invalidCode:null,metric,timeframe };
   const tab = params.get('tab')==='coverage' ? 'sources' as const : undefined;
   // Handle #compare=KA-41,KA-05
   if (pathPart.toLowerCase().startsWith('compare=')) {
@@ -101,18 +105,16 @@ function parseRouteHash(directory: RtoDirectoryEntry[], ytdYear: number, prevYea
 }
 
 function buildHash(stateCode: string | null, rtoCode: string | null, metric: MapMetric, timeframe: Timeframe, compare: string[], activeTab: PanelTab): string {
-  if (activeTab==='sources' && !stateCode) return '#coverage';
-  const base = activeTab==='compare' && compare.length ? 'compare='+compare.join(',') : rtoCode || stateCode || '';
-  if (!base) return '';
+  const base = activeTab==='sources' && !stateCode ? 'coverage' : activeTab==='compare' && compare.length ? 'compare='+compare.join(',') : rtoCode || stateCode || '';
   const qs = new URLSearchParams();
-  if (activeTab==='sources') qs.set('tab','coverage');
+  if (activeTab==='sources' && stateCode) qs.set('tab','coverage');
   if (metric !== 'total') qs.set('metric', metric);
   if (timeframe === 'prev') qs.set('year','prev');
   else if (timeframe === 'fiveYear') qs.set('year', '5y');
   else if (timeframe === 'active') qs.set('year', 'active');
   else if (timeframe.startsWith('year:')) qs.set('year', timeframe.slice(5));
   const suffix = qs.toString();
-  return `#${base}${suffix ? `?${suffix}` : ''}`;
+  return base || suffix ? `#${base}${suffix ? `?${suffix}` : ''}` : '';
 }
 
 export default function App() {
@@ -203,7 +205,7 @@ export default function App() {
       setSelectedStateCode(route.stateCode);
       setSelectedRtoCode(route.rtoCode);
       setInvalidUrlCode(route.invalidCode);
-      if (route.metric) setMetric(route.metric);
+      setMetric(route.metric || 'total');
       setTimeframe(route.timeframe || 'ytd');
       if (route.compare) setCompareCodes(route.compare);
       setActiveTab(route.tab || 'overview');
@@ -242,7 +244,7 @@ export default function App() {
       setSelectedStateCode(route.stateCode);
       setSelectedRtoCode(route.rtoCode);
       setInvalidUrlCode(route.invalidCode);
-      if (route.metric) setMetric(route.metric);
+      setMetric(route.metric || 'total');
       setTimeframe(route.timeframe || 'ytd');
       if (route.compare) setCompareCodes(route.compare);
       setActiveTab(route.tab || 'overview');
@@ -330,8 +332,11 @@ export default function App() {
 
   const handleMetricChange = useCallback(
     (m: MapMetric) => {
-      setMetric(m);
-      pushRoute(selectedStateCode, selectedRtoCode, m, timeframe, compareCodes, activeTab);
+      const nextPeriod = m === 'ytd' || m === 'prev' ? m : timeframe;
+      const nextMetric = m === 'ytd' || m === 'prev' ? 'total' : m;
+      setMetric(nextMetric);
+      setTimeframe(nextPeriod);
+      pushRoute(selectedStateCode, selectedRtoCode, nextMetric, nextPeriod, compareCodes, activeTab);
     },
     [selectedStateCode, selectedRtoCode, timeframe, compareCodes, activeTab, pushRoute],
   );
@@ -504,6 +509,7 @@ export default function App() {
             timeframe={timeframe}
             ytdYear={manifest.ytdYear}
             prevYear={manifest.prevYear}
+            fiveYearRange={manifest.fiveYearRange}
             darkMode={darkMode}
             onMetricChange={handleMetricChange}
             onSelectState={handleSelectState}

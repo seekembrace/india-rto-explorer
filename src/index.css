@@ -24,6 +24,17 @@
   --cng: #d97706;
   --hybrid: #0d9488;
   --other: #94a3b8;
+  /* Fixed category colours, independent of state and appearance mode. */
+  --fuel-petrol: #0284c7;
+  --fuel-diesel: #475569;
+  --fuel-electric: #059669;
+  --fuel-cng: #d97706;
+  --fuel-hybrid: #0d9488;
+  --fuel-other: #94a3b8;
+  --chart-accent: #0f766e;
+  --chart-hover: #0d5e58;
+  --chart-ink: #0a4f4a;
+  --chart-muted: #b6c4c0;
   --warn-bg: #fef3c7;
   --warn-ink: #92400e;
   --live-bg: #dcfce7;
@@ -56,6 +67,10 @@
   --cng: #fbbf24;
   --hybrid: #2dd4bf;
   --other: #64748b;
+  --chart-accent: #2dd4bf;
+  --chart-hover: #5eead4;
+  --chart-ink: #5eead4;
+  --chart-muted: #324653;
   --warn-bg: rgba(245, 158, 11, 0.16);
   --warn-ink: #fcd34d;
   --live-bg: rgba(16, 185, 129, 0.16);
@@ -156,14 +171,12 @@ body {
 }
 
 .map-vernacular-badge {
-  position: absolute;
-  left: 16px;
-  bottom: 52px;
+  position: static;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 10px;
   pointer-events: none;
-  z-index: 12;
   padding: 6px 12px;
   border-radius: 10px;
   background: var(--bg-elevated);
@@ -505,6 +518,8 @@ body {
   z-index: 15;
   flex-wrap: wrap;
 }
+
+.map-badge-row { flex: 0 0 100%; display: flex; justify-content: flex-start; }
 
 .map-overlay-bottom > * {
   pointer-events: auto;
@@ -978,6 +993,7 @@ body {
   }
 
   .map-tooltip,
+  .map-badge-row,
   .map-vernacular-badge {
     display: none;
   }
