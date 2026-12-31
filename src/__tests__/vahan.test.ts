@@ -209,3 +209,20 @@ it('nearest mapped office considers only directory-backed pins and rejects inval
   expect(nearestMappedOffice(91,lon,[office])).toBeNull();
   expect(nearestMappedOffice(lat,lon,[])).toBeNull();
 });
+
+
+import { sharesTo100, completedYearChange, headlineCount } from '../utils/overview';
+it('rounds recorded distribution to exactly 100 percent without changing counts',()=>{
+  expect(sharesTo100([1,1,1])).toEqual([33.4,33.3,33.3]);
+  expect(sharesTo100([0,0])).toBeNull();
+  expect(sharesTo100([1,-1])).toBeNull();
+  expect(headlineCount(33546018)).toBe('3.35 crore');
+});
+it('only compares complete consecutive annual counts, not YTD or fleet',()=>{
+  const series=[{year:2024,count:100},{year:2025,count:120},{year:2026,count:130}];
+  expect(completedYearChange(series,'prev',2026)?.change).toBe(20);
+  expect(completedYearChange(series,'ytd',2026)).toBeNull();
+  expect(completedYearChange(series,'year:2026',2026)).toBeNull();
+  expect(completedYearChange(series,'active',2026)).toBeNull();
+  expect(completedYearChange([{year:2025,count:120}],'prev',2026)).toBeNull();
+});

@@ -118,7 +118,32 @@ function buildHash(stateCode: string | null, rtoCode: string | null, metric: Map
   return base || suffix ? `#${base}${suffix ? `?${suffix}` : ''}` : '';
 }
 
+const PANEL_WIDTH_KEY = 'rto-atlas-panel-width';
+const clampPanelWidth = (width: number) => Math.round(Math.max(380, Math.min(window.innerWidth * .55, width)));
+const defaultPanelWidth = () => clampPanelWidth(window.innerWidth * .4);
+
 export default function App() {
+  const [panelWidth, setPanelWidth] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem(PANEL_WIDTH_KEY));
+      return saved > 0 && Number.isFinite(saved) ? (window.innerWidth > 960 ? clampPanelWidth(saved) : saved) : defaultPanelWidth();
+    } catch { return defaultPanelWidth(); }
+  });
+  const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
+  const panelDrag = useRef<{ x: number; width: number } | null>(null);
+  useEffect(() => {
+    const resize = () => {
+      setViewportWidth(window.innerWidth);
+      if (window.innerWidth > 960) setPanelWidth(clampPanelWidth);
+    };
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
+  useEffect(() => {
+    if (viewportWidth <= 960) return;
+    try { localStorage.setItem(PANEL_WIDTH_KEY, String(panelWidth)); } catch { /* storage unavailable */ }
+  }, [panelWidth, viewportWidth]);
+
   const [manifest, setManifest] = useState<ManifestPayload | null>(null);
   const [national, setNational] = useState<NationalPayload | null>(null);
   const [states, setStates] = useState<Record<string, StateRecord>>({});
@@ -525,7 +550,7 @@ export default function App() {
         </div>
       </header>
       {nearStatus && <div className="near-result" role="status">
-        <div><strong>{nearStatus}</strong>{nearResult && <><div>{nearResult.office.officeId} · {nearResult.office.name} · {nearResult.km.toFixed(1)} km straight-line to mapped pin{nearResult.approximate?' (approximate pin)':''}.</div><small>Not every office has a pin. Nearest does not establish jurisdiction. Legacy coordinate provenance is unresolved. Your location is not saved or sent to the project.</small></>}</div>
+        <div><strong>{nearStatus}</strong>{nearResult && <><div>{nearResult.office.officeId} · {nearResult.office.name} · {nearResult.km.toFixed(1)} km straight-line to mapped pin{nearResult.approximate?' (approximate pin)':''}.</div><small>Not every office has a pin. Nearest does not establish jurisdiction. We haven&apos;t confirmed where some pin locations came from. Your location is not saved or sent to the project.</small></>}</div>
         {nearResult && <button className="icon-btn" onClick={()=>{handleSelectRto(nearResult.office.officeId,nearResult.office.stateCode);setNearResult(null);setNearStatus('');}}>View office</button>}
         <button className="icon-btn" aria-label="Dismiss location result" onClick={()=>{nearRequest.current++;setNearStatus('');setNearResult(null);}}>Close</button>
       </div>}
@@ -545,7 +570,7 @@ export default function App() {
           Loading RTO Atlas…
         </main>
       ) : (
-        <main className="workspace" data-sheet-level={sheetLevel}>
+        <main className="workspace" data-sheet-level={sheetLevel} style={{gridTemplateColumns: viewportWidth > 960 ? `minmax(0, 1fr) 12px ${panelWidth}px` : undefined}}>
           <IndiaMap
             states={states}
             selectedStateCode={selectedStateCode}
@@ -560,6 +585,29 @@ export default function App() {
             onSelectState={handleSelectState}
             onSelectRto={(officeId) => handleSelectRto(officeId)}
           />
+          <div className="panel-resizer" role="separator" aria-label="Resize details panel" aria-orientation="vertical"
+            aria-controls="details-panel" aria-valuemin={380} aria-valuemax={Math.floor(viewportWidth * .55)}
+            aria-valuenow={panelWidth} aria-valuetext={`${panelWidth} pixels`} tabIndex={0}
+            title="Drag or use arrow keys to resize. Double-click to reset."
+            onDoubleClick={() => setPanelWidth(defaultPanelWidth())}
+            onPointerDown={e => {
+              if (e.button !== 0) return;
+              panelDrag.current = {x:e.clientX,width:panelWidth};
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={e => {
+              if (panelDrag.current) setPanelWidth(clampPanelWidth(panelDrag.current.width + panelDrag.current.x - e.clientX));
+            }}
+            onPointerUp={() => { panelDrag.current = null; }}
+            onPointerCancel={() => { panelDrag.current = null; }}
+            onLostPointerCapture={() => { panelDrag.current = null; }}
+            onKeyDown={e => {
+              if (!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+              e.preventDefault();
+              setPanelWidth(w => clampPanelWidth(e.key === 'Home' ? 380 : e.key === 'End' ? viewportWidth * .55 : w + (e.key === 'ArrowLeft' ? 24 : -24)));
+            }}>
+            <span aria-hidden="true" />
+          </div>
           <div className="sheet-frame">
             <div className="sheet-handle-row">
               <button className="sheet-handle" aria-label={sheetLevel===2?'Collapse statistics':'Expand statistics'} aria-expanded={sheetLevel!==0}

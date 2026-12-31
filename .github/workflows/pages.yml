@@ -50,6 +50,7 @@ jobs:
           trap 'kill "$server" || true' EXIT
           curl -fsS --retry 12 --retry-connrefused --retry-delay 1 http://localhost:4176/
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/browser.cjs
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/details-browser.cjs phase1-screenshots/details
           if [[ "${GITHUB_REF}" == refs/heads/fix/phase-* ]]; then
             NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/phase1-screenshots.cjs
             if [[ -f scripts/phase4-browser.cjs ]]; then NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/phase4-browser.cjs; fi

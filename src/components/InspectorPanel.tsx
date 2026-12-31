@@ -34,6 +34,7 @@ import { STATE_THEMES } from '../data/stateThemes';
 import { CURATED_RTOS } from '../data/curatedRtos';
 import { StateFlagBadge } from './StateFlagBadge';
 import {
+  downloadCsv,
   getAvailableYears,
   getBreakdownForTimeframe,
   getCountForTimeframe,
@@ -42,6 +43,8 @@ import {
   getTwoWheelerShare,
 } from '../utils/calculations';
 import { formatCompactIN, formatDateTimeIST, formatExactIN, formatPlateDisplay } from '../utils/format';
+import { completedYearChange, headlineCount, snapshotDay } from '../utils/overview';
+import { OverviewClassBars, OverviewFuelBars } from './analytics/OverviewBars';
 import { FuelDistribution, RegistrationTrend, VehicleDistribution } from './analytics/Charts';
 import { RankingsTable } from './analytics/RankingsTable';
 import { CoverageTable } from './analytics/CoverageTable';
@@ -190,13 +193,32 @@ export function InspectorPanel({
   const ratio=selectedRtoCode?null:vehiclesPerThousand(periodCount,selectedStateCode||'IN');
   const makeCard=async()=>{
     setCardStatus('');
-    try{await shareImageCard({code:selectedRtoCode||selectedStateCode||'IN',title:scopeTitle,period:periodLabel,count:periodCount,evShare,twoWShare,snapshot:activeScopeForCount?.fetchedAt||(selectedRtoCode?manifest.timestamps.directory:manifest.timestamps.national)});}
+    try{await shareImageCard({code:selectedRtoCode||selectedStateCode||'IN',title:scopeTitle,period:periodLabel,countLabel:timeframe==='active'?'Active fleet':'New registrations',count:periodCount,evShare,twoWShare,snapshot:activeScopeForCount?.fetchedAt||(selectedRtoCode?manifest.timestamps.directory:manifest.timestamps.national)});}
     catch{setCardStatus('Image creation unavailable. Try again.');}
   };
   const availableYears = activeScopeForBreakdowns ? getAvailableYears(activeScopeForBreakdowns) : [];
 
+  const snapshot=activeScopeForCount?.fetchedAt;
+  const date=snapshot?snapshotDay(snapshot):'';
+  const location=selectedRtoCode ? `${selectedRtoCode} (${scopeTitle})` : selectedState?.name || 'India';
+  const headlinePeriod=timeframe==='ytd'?String(ytdYear):timeframe==='fiveYear'?`${fiveYearRange[0]} to ${fiveYearRange[1]}`:timeframe==='active'?'':periodLabel;
+  const change=completedYearChange(activeScopeForCount?.series,timeframe,ytdYear);
+  const rankingRows=useMemo(()=>{
+    const rows=selectedStateCode
+      ? Object.values(stateOffices).filter(r=>r.officeId.startsWith(selectedStateCode+'-')&&r.dataStatus==='verified').map(r=>({code:r.officeId,name:r.name,count:getCountForTimeframe(r,timeframe),date:r.fetchedAt}))
+      : Object.values(states).map(r=>({code:r.code,name:r.name,count:getCountForTimeframe(r,timeframe),date:r.fetchedAt}));
+    return rows.filter((r):r is typeof r & {count:number}=>r.count!==null).sort((a,b)=>b.count-a.count||a.code.localeCompare(b.code));
+  },[selectedStateCode,stateOffices,states,timeframe]);
+  const rankingTitle=selectedStateCode?`Offices in ${selectedState?.name || selectedStateCode}`:'States & UTs';
+  const rankRows=(limit:number)=>rankingRows.length ? <ol className="story-ranking">
+    {rankingRows.slice(0,limit).map(r=><li key={r.code}><button type="button" className="story-rank-button" onClick={()=>selectedStateCode?onSelectRto(r.code):onSelectState(r.code)} aria-current={r.code===selectedRtoCode?'true':undefined}>
+      <span><strong>{r.code}</strong> {r.name}</span><strong className="tabular">{formatCompactIN(r.count)}</strong>
+      <span className="story-track"><span style={{width:`${rankingRows[0].count>0?r.count/rankingRows[0].count*100:0}%`}}/></span>
+    </button></li>)}
+  </ol>:<p className="story-muted">Data unavailable</p>;
+
   return (
-    <aside className="inspector" aria-label={`${scopeTitle} details`}>
+    <aside id="details-panel" className="inspector" aria-label={`${scopeTitle} details`}>
       {/* Invalid deep-link notice */}
       {invalidUrlCode && (
         <div className="notice-banner warn">
@@ -373,41 +395,38 @@ export function InspectorPanel({
             </div>
           )}
 
-          {activeScopeForCount && (
-            <div className="kpi-row">
-              <div className="kpi-cell">
-                <div className="kpi-label">{periodLabel}</div>
-                <div className="kpi-val">{periodCount !== null ? formatCompactIN(periodCount) : 'n/a'}</div>
-                <div className="kpi-sub tabular">{periodCount !== null ? formatExactIN(periodCount) : 'Unavailable'}</div>
+          <div className="overview-story">
+            <header className="story-headline">
+              <h2>{periodCount===null?'Data unavailable':<>{headlineCount(periodCount)} {timeframe==='active'?'active vehicles':'new vehicle registrations'} in {location}{headlinePeriod?', '+headlinePeriod:''}{date&&timeframe==='ytd'?' (data retrieved '+date+')':timeframe==='fiveYear'&&date?' (through snapshot '+date+')':''}</>}</h2>
+              {periodCount!==null&&<p className="story-exact tabular" title="Exact recorded count">{formatExactIN(periodCount)}</p>}
+              {change&&periodCount!==null&&<p className="story-change">{change.change>0?'+':''}{change.change.toFixed(1)}% compared with {change.previous} (full years)</p>}
+            </header>
+            <section className="story-section" aria-label="What they are">
+              <h2>What they are</h2>
+              <OverviewClassBars data={periodClass} count={periodCount}/>
+            </section>
+            <section className="story-section" aria-label="What powers them">
+              <h2>What powers them</h2>
+              <OverviewFuelBars data={periodFuel} count={periodCount}/>
+            </section>
+            <section className="story-section">
+              <div className="section-head"><h2>Where</h2><button type="button" className="breadcrumb-btn" onClick={()=>{onTabChange('analytics');requestAnimationFrame(()=>document.getElementById('full-ranking')?.scrollIntoView({block:'start'}));}}>Full ranking</button></div>
+              <p className="story-muted">Top {Math.min(5,rankingRows.length)||5} {rankingTitle.toLowerCase()} by {timeframe==='active'?'active fleet':'registrations'}{selectedStateCode?' with available counts':''}</p>
+              {rankRows(5)}
+            </section>
+            <details className="story-section story-more">
+              <summary>More</summary>
+              {!selectedRtoCode&&<section className="population-card story-population">
+                <div><strong>{timeframe==='active'?'Active fleet':'New registrations'} per 1,000 (2011 population)</strong><div className="tabular population-value">{ratio===null?'Data unavailable':ratio.toFixed(1)}</div></div>
+                <div><a href="./sources.html#population">Census 2011 (official)</a>{POPULATION_2011[selectedStateCode||'IN']&&<span> · {formatExactIN(POPULATION_2011[selectedStateCode||'IN'])} people</span>}<div>Historical population, not a current ownership rate.</div></div>
+              </section>}
+              <h3>Government services</h3>
+              <div className="link-grid government-services">
+                {OFFICIAL_SERVICES.map(svc=><a key={svc.id} href={svc.url} target="_blank" rel="noreferrer" className="service-link"><span>{svc.label}</span><ExternalLink size={12}/></a>)}
+                {stateMeta?.portalUrl&&<a href={stateMeta.portalUrl} target="_blank" rel="noreferrer" className="service-link"><span>{stateMeta.code} Transport Portal</span><ExternalLink size={12}/></a>}
               </div>
-              <div className="kpi-cell">
-                <div className="kpi-label">EV Share</div>
-                <div className="kpi-val" style={{ color: evShare !== null ? 'var(--ev)' : 'var(--text-muted)' }}>
-                  {evShare !== null ? `${evShare.toFixed(1)}%` : 'n/a'}
-                </div>
-                <div className="kpi-sub">{evShare !== null ? periodLabel : 'No data'}</div>
-              </div>
-              <div className="kpi-cell">
-                <div className="kpi-label">2-Wheeler</div>
-                <div className="kpi-val" style={{ color: twoWShare !== null ? 'var(--text)' : 'var(--text-muted)' }}>
-                  {twoWShare !== null ? `${twoWShare.toFixed(1)}%` : 'n/a'}
-                </div>
-                <div className="kpi-sub">{twoWShare !== null ? periodLabel : 'No data'}</div>
-              </div>
-            </div>
-          )}
-
-          {!selectedRtoCode&&<section className="population-card">
-            <div><strong>Vehicles per 1,000 people</strong><div className="tabular population-value">{ratio===null?'Data unavailable':ratio.toFixed(1)}</div></div>
-            <div><div>{timeframe==='active'?'Active fleet':'New registrations'} · {periodLabel}</div><a href="./sources.html#population">Census 2011 (official)</a>{POPULATION_2011[selectedStateCode||'IN']&&<span> · {formatExactIN(POPULATION_2011[selectedStateCode||'IN'])} people</span>}<div>Historical population, not a current ownership rate.</div></div>
-          </section>}
-          {/* Compact Fuel & Class snapshot on Overview */}
-          <section className="panel-section">
-            <div className="section-head">
-              <h2 className="section-title">Fuel &amp; EV Split ({periodLabel})</h2>
-            </div>
-            <FuelDistribution data={periodFuel} periodLabel={periodLabel} />
-          </section>
+            </details>
+          </div>
 
           {/* Standardized RTO Office Location & Contact Card */}
           {selectedRtoCode && (() => {
@@ -480,46 +499,6 @@ export function InspectorPanel({
             );
           })()}
 
-          {/* Official Government Services Links */}
-          <section className="panel-section">
-            <div className="section-head">
-              <h2 className="section-title">Government Services</h2>
-            </div>
-            <div className="link-grid government-services">
-              {OFFICIAL_SERVICES.map((svc) => (
-                <a key={svc.id} href={svc.url} target="_blank" rel="noreferrer" className="service-link">
-                  <span>{svc.label}</span>
-                  <ExternalLink size={12} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                </a>
-              ))}
-              {stateMeta?.portalUrl && (
-                <a href={stateMeta.portalUrl} target="_blank" rel="noreferrer" className="service-link">
-                  <span>{stateMeta.code} Transport Portal</span>
-                  <ExternalLink size={12} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                </a>
-              )}
-            </div>
-          </section>
-
-          {/* Compact All-36 teaser on India Overview */}
-          {!selectedStateCode && (
-            <section className="panel-section">
-              <div className="section-head">
-                <h2 className="section-title">State &amp; UT Rankings</h2>
-                <button type="button" className="breadcrumb-btn" style={{ fontSize: 12, fontWeight: 700 }} onClick={() => onTabChange('analytics')}>
-                  View all 36 →
-                </button>
-              </div>
-              <RankingsTable
-                states={states}
-                timeframe={timeframe}
-                ytdYear={ytdYear}
-                prevYear={prevYear}
-                fiveYearRange={fiveYearRange}
-                onSelectState={onSelectState}
-              />
-            </section>
-          )}
         </>
       )}
 
@@ -554,8 +533,14 @@ export function InspectorPanel({
             </section>
           )}
 
+          {selectedStateCode&&<section id="full-ranking" className="panel-section">
+            <div className="section-head"><h2 className="section-title">{rankingTitle} ({rankingRows.length} with available counts)</h2>
+              <button type="button" className="icon-btn" disabled={!rankingRows.length} onClick={()=>downloadCsv(`rto-atlas-${selectedStateCode}-ranking.csv`,['Office code','Office name',periodLabel],rankingRows.map(r=>[r.code,r.name,r.count]),rankingRows.map(r=>r.date))}>Export CSV</button>
+            </div>
+            {rankRows(rankingRows.length)}
+          </section>}
           {!selectedStateCode && (
-            <section className="panel-section">
+            <section id="full-ranking" className="panel-section">
               <div className="section-head">
                 <h2 className="section-title">All 36 States &amp; UTs</h2>
               </div>

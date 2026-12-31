@@ -53,7 +53,7 @@ function getMetricMeta(metric: MapMetric, ytdYear: number, prevYear: number, per
     case 'commercialShare': return { short: 'Comm %', title: `Commercial Vehicle Share (%) · ${periodLabel}`, isPct: true };
     case 'petrolShare': return { short: 'Petrol %', title: `Petrol Share (%) · ${periodLabel}`, isPct: true };
     case 'dieselShare': return { short: 'Diesel %', title: `Diesel Share (%) · ${periodLabel}`, isPct: true };
-    case 'perThousand': return { short: 'Per 1,000', title: `Vehicles per 1,000 people (2011) · ${periodLabel}`, isPct: false };
+    case 'perThousand': return { short: 'Per 1,000', title: `${periodLabel === 'Total Active Vehicles' ? 'Active fleet' : 'New registrations'} per 1,000 (2011 population) · ${periodLabel}`, isPct: false };
     case 'vehiclesPerOffice': return { short: 'Veh/RTO', title: `Vehicles per Registering Office · ${periodLabel}`, isPct: false };
   }
 }
@@ -76,6 +76,9 @@ export function IndiaMap({
   onSelectRto,
 }: IndiaMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const overlayTopRef = useRef<HTMLDivElement>(null);
+  const overlayBottomRef = useRef<HTMLDivElement>(null);
+  const [insets, setInsets] = useState({top:110,bottom:106});
   const [size, setSize] = useState({ width: 720, height: 620 });
   const [topo, setTopo] = useState<{
     statesFC: FeatureCollection<Geometry, StateProps>;
@@ -86,7 +89,8 @@ export function IndiaMap({
   // Pan & zoom transform state
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
+  const dragRef = useRef<{ id:number; startX: number; startY: number; origX: number; origY: number; moved:boolean } | null>(null);
+  const suppressClick = useRef(false);
 
   const [hover, setHover] = useState<{ x: number; y: number; stateCode: string; name: string } | null>(null);
   const [hoverDistrict, setHoverDistrict] = useState<string | null>(null);
@@ -96,7 +100,7 @@ export function IndiaMap({
   useEffect(() => {
     setZoom(1);
     setPan({ x: 0, y: 0 });
-  }, [selectedStateCode]);
+  }, [selectedStateCode, size.width, size.height]);
 
   useEffect(() => {
     let active = true;
@@ -128,8 +132,24 @@ export function IndiaMap({
         setSize({ width: Math.round(rect.width), height: Math.round(rect.height) });
       }
     });
+    const measure = () => {
+      const base = el.getBoundingClientRect();
+      const top = overlayTopRef.current?.getBoundingClientRect();
+      const bottom = overlayBottomRef.current?.getBoundingClientRect();
+      const next = {top: top ? Math.ceil(top.bottom-base.top)+12 : 110, bottom: bottom ? Math.ceil(base.bottom-bottom.top)+10 : 106};
+      setInsets(old => old.top===next.top && old.bottom===next.bottom ? old : next);
+    };
+    const overlayObserver = new ResizeObserver(measure);
+    const stopMapScroll = (event:WheelEvent) => {
+      if ((event.target as Element).closest('.map-svg')) event.preventDefault();
+    };
+    el.addEventListener('wheel',stopMapScroll,{passive:false});
     ro.observe(el);
-    return () => ro.disconnect();
+    overlayObserver.observe(el);
+    if (overlayTopRef.current) overlayObserver.observe(overlayTopRef.current);
+    if (overlayBottomRef.current) overlayObserver.observe(overlayBottomRef.current);
+    measure();
+    return () => {ro.disconnect();overlayObserver.disconnect();el.removeEventListener('wheel',stopMapScroll);};
   }, []);
 
   const ramp = darkMode ? DARK_RAMP : LIGHT_RAMP;
@@ -193,8 +213,8 @@ export function IndiaMap({
   const { projection, pathGen } = useMemo(() => {
     const isCompact = size.width < 520;
     const padX = isCompact ? 18 : selectedFeature ? 64 : 36;
-    const padTop = isCompact ? (selectedFeature ? 54 : 96) : selectedFeature ? 78 : 66;
-    const padBot = isCompact ? (selectedFeature ? 62 : 100) : selectedFeature ? 100 : 106;
+    const padTop = Math.min(size.height-70, insets.top);
+    const padBot = Math.min(insets.bottom, Math.max(12,size.height-padTop-50));
     const proj = geoMercator();
     if (topo) {
       const target = (selectedFeature || topo.statesFC) as Feature | FeatureCollection;
@@ -207,7 +227,7 @@ export function IndiaMap({
       );
     }
     return { projection: proj, pathGen: geoPath(proj) };
-  }, [topo, selectedFeature, size]);
+  }, [topo, selectedFeature, size, insets]);
 
   // Centre the actual projected pin when opening an office from search or the directory.
   useEffect(() => {
@@ -248,26 +268,45 @@ export function IndiaMap({
       ref={containerRef}
       className="map-stage"
       onWheel={(e) => {
-        if (!topo) return;
-        e.preventDefault();
+        if (!topo || !(e.target as Element).closest('.map-svg')) return;
+        if (dragRef.current) { dragRef.current.moved=true; suppressClick.current=true; }
         changeZoom(e.deltaY < 0 ? 0.25 : -0.25);
       }}
       onPointerDown={(e) => {
-        if (zoom <= 1 || (e.target as HTMLElement).closest('button, select, .map-overlay-top, .map-overlay-bottom, .map-zoom-controls')) return;
-        dragRef.current = { startX: e.clientX, startY: e.clientY, origX: pan.x, origY: pan.y };
+        if (e.button !== 0 || !(e.target as Element).closest('.map-svg')) return;
+        if (dragRef.current && dragRef.current.id!==e.pointerId) {dragRef.current.moved=true;suppressClick.current=true;return;}
+        suppressClick.current = false;
+        dragRef.current = { id:e.pointerId, startX:e.clientX, startY:e.clientY, origX:pan.x, origY:pan.y, moved:false };
       }}
       onPointerMove={(e) => {
-        if (!dragRef.current) return;
-        setPan({
-          x: dragRef.current.origX + (e.clientX - dragRef.current.startX),
-          y: dragRef.current.origY + (e.clientY - dragRef.current.startY),
-        });
+        const drag=dragRef.current;
+        if (!drag || drag.id!==e.pointerId) return;
+        const dx=e.clientX-drag.startX, dy=e.clientY-drag.startY;
+        if (Math.hypot(dx,dy)>6) {
+          drag.moved=true;
+          suppressClick.current=true;
+          setHover(null);
+          if (!e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.setPointerCapture(e.pointerId);
+        }
+        if (drag.moved && zoom>1) setPan({x:drag.origX+dx,y:drag.origY+dy});
       }}
-      onPointerUp={() => { dragRef.current = null; }}
-      onPointerLeave={() => { dragRef.current = null; }}
+      onPointerUp={(e) => {
+        const drag=dragRef.current;
+        if (drag && drag.id===e.pointerId) {
+          suppressClick.current ||= drag.moved || Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>6;
+          dragRef.current=null;
+        }
+      }}
+      onPointerCancel={() => { dragRef.current = null; suppressClick.current=true; }}
+      onPointerLeave={() => { if (dragRef.current) {dragRef.current=null;suppressClick.current=true;} }}
+      onClickCapture={e => {
+        if (suppressClick.current && e.detail!==0 && (e.target as Element).closest('.map-svg')) {
+          e.preventDefault();e.stopPropagation();suppressClick.current=false;
+        }
+      }}
     >
       {/* Top Overlay: Breadcrumb + Expanded Metrics */}
-      <div className="map-overlay-top">
+      <div className="map-overlay-top" ref={overlayTopRef}>
         <div className="breadcrumb-pill">
           {selectedStateCode ? (
             <>
@@ -375,8 +414,9 @@ export function IndiaMap({
                   <path
                     key={code || idx}
                     d={d}
-                    tabIndex={code ? 0 : -1}
-                    role={code ? "button" : "img"}
+                    data-state-code={code}
+                    tabIndex={code && !selectedStateCode ? 0 : -1}
+                    role={code && !selectedStateCode ? "button" : "img"}
                     aria-label={meta ? `${meta.name} (${code}): ${formatMetricVal(getStateMetricValue(states[code!], metric, timeframe))}` : topoName}
                     className={`state-path ${isSelected ? 'selected' : ''}`}
                     style={{
@@ -386,20 +426,21 @@ export function IndiaMap({
                           : darkMode ? '#141a1e' : '#e6ebe9'
                         : getColor(code),
                       opacity: selectedStateCode && !isSelected ? 0.34 : 1,
+                      cursor: selectedStateCode ? 'default' : undefined,
                     }}
                     onMouseMove={(e) => {
-                      if (!code) return;
+                      if (!code || selectedStateCode || dragRef.current?.moved) return;
                       setHover({ x: e.clientX, y: e.clientY, stateCode: code, name: meta?.name || topoName });
                     }}
                     onMouseLeave={() => setHover(null)}
                     onClick={() => {
-                      if (code) {
+                      if (code && !selectedStateCode && !suppressClick.current) {
                         setHover(null);
                         onSelectState(code);
                       }
                     }}
                     onKeyDown={(e) => {
-                      if (code && (e.key === 'Enter' || e.key === ' ')) {
+                      if (code && !selectedStateCode && (e.key === 'Enter' || e.key === ' ')) {
                         e.preventDefault();
                         onSelectState(code);
                       }
@@ -453,7 +494,7 @@ export function IndiaMap({
                     transform={`translate(${cx}, ${cy}) scale(${1/Math.max(1,zoom)})`}
                     onMouseEnter={() => setHoverPin(pin.code)}
                     onMouseLeave={() => setHoverPin((prev) => (prev === pin.code ? null : prev))}
-                    onClick={() => onSelectRto(pin.code)}
+                    onClick={() => { if (!suppressClick.current) onSelectRto(pin.code); }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
@@ -531,7 +572,7 @@ export function IndiaMap({
       )}
 
       {/* Bottom Overlay: Small UT Quick Select + Dynamic Legend */}
-      <div className="map-overlay-bottom">
+      <div className="map-overlay-bottom" ref={overlayBottomRef}>
         {/* Standalone vernacular state name + verified flag badge on zoomed map */}
         {selectedStateCode && STATE_THEMES[selectedStateCode] && (() => {
           const stTheme = STATE_THEMES[selectedStateCode];

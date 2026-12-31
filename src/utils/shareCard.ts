@@ -1,7 +1,7 @@
 import { formatDateTimeIST, formatExactIN } from './format';
 
 export interface CardData {
-  code:string; title:string; period:string; count:number|null; evShare:number|null; twoWShare:number|null; snapshot:string;
+  code:string; title:string; period:string; countLabel:string; count:number|null; evShare:number|null; twoWShare:number|null; snapshot:string;
 }
 
 export async function shareImageCard(data:CardData) {
@@ -27,7 +27,7 @@ export async function shareImageCard(data:CardData) {
   const y=Math.max(bottom+70,375);
   text(data.period,60,y,31,'#43555c',700);
   text(data.count===null?'Data unavailable':formatExactIN(data.count),60,y+85,66,'#124c48',900);
-  text('Vehicle count',60,y+125,25,'#43555c');
+  text(data.countLabel,60,y+125,25,'#43555c');
   ctx.fillStyle='#dce8e4';ctx.fillRect(60,y+165,960,150);
   text('Electric share',86,y+211,26,'#43555c');text(data.evShare===null?'Data unavailable':data.evShare.toFixed(1)+'%',86,y+272,38,'#059669',800);
   text('Two-wheeler share',565,y+211,26,'#43555c');text(data.twoWShare===null?'Data unavailable':data.twoWShare.toFixed(1)+'%',565,y+272,38,'#124c48',800);

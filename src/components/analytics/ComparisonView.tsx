@@ -211,9 +211,9 @@ export function ComparisonView({
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {compareCodes.map((c, idx) => (
-          <span key={c} className="plate-badge" style={{ gap: 5, padding: '3px 8px', borderColor: LINE_COLORS[idx % LINE_COLORS.length] }}>
+          <span key={c} className="plate-badge compare-chip" style={{ gap: 5, padding: '3px 8px', borderColor: LINE_COLORS[idx % LINE_COLORS.length] }}>
             <span style={{ width: 7, height: 7, borderRadius: 99, background: LINE_COLORS[idx % LINE_COLORS.length] }} />
-            {c}
+            <span className="compare-code">{c}</span>
             <button
               type="button"
               onClick={() => onUpdateCompare(compareCodes.filter((x) => x !== c))}

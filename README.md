@@ -4,6 +4,10 @@ An independent, map-first web application hosted on **GitHub Pages** that visual
 
 > **Disclaimer:** RTO Atlas is an independent public data visualisation project. Registration statistics are sourced from MoRTH's Parivahan Analytics platform. This website is not affiliated with or endorsed by the Government of India.
 
+## Details panel and map interactions
+
+Desktop details panel has a keyboard-accessible divider (380px to 55% of window, double-click to reset, remembered width). The map refits around its controls and distinguishes clicks from drags. The Overview follows one selected reporting period, with distribution counts, the leading five locations, a full ranking and collapsed additional services. A year-on-year comparison is shown only for consecutive complete years.
+
 ## V2.3 · Responsive atlas and offline lookup
 
 Unified period, fixed category colours, mobile map and accessible bottom sheet, consolidated period selector and compact services. Browser-only nearest mapped office lookup, full missing-pin register with CSV, Census 2011 historical population denominator, local shareable PNG cards, and an installable app caching the validated static snapshot. No new map coordinates have been added without documented permission. No increase to Parivahan requests. Close other app tabs and reopen to activate an updated offline snapshot.
