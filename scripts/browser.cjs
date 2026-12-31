@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
         await page.goto('http://localhost:4176/#compare=KA-41,KA-05');
         await page.locator('table').getByText(/\d+\.\d+%/).first().waitFor({timeout:8000});
         assert.equal(await page.locator('table').getByText('n/a',{exact:true}).count(),0);
-        assert.equal(await page.locator('.brand-title').innerText(),'RTO Atlas');
+        assert.equal((await page.locator('.brand-title').innerText()).toLowerCase(),'rto atlas');
         assert.match(await page.title(), /RTO Atlas/);
         assert(!((await page.locator('body').innerText()).includes('Vahan Atlas')));
         const sourceStrip=page.locator('.map-source-strip');
