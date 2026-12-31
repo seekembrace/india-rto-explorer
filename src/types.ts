@@ -187,7 +187,8 @@ export type MapMetric =
   | 'commercialShare'
   | 'petrolShare'
   | 'dieselShare'
-  | 'vehiclesPerOffice';
+  | 'vehiclesPerOffice'
+  | 'perThousand';
 
 /** Dynamic timeframe: ytd | prev | fiveYear | active | specific year string e.g. "2024" */
 export type Timeframe = 'ytd' | 'prev' | 'fiveYear' | 'active' | `year:${number}`;

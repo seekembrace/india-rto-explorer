@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Menu, Moon, RefreshCw, Settings, Sun } from 'lucide-react';
+import { ChevronDown, ChevronUp, Download, LocateFixed, Menu, Moon, RefreshCw, Settings, Sun } from 'lucide-react';
 import type {
   CoveragePayload,
   DataStatus,
@@ -30,6 +30,7 @@ import { IndiaMap } from './components/map/IndiaMap';
 import { InspectorPanel } from './components/InspectorPanel';
 import { UniversalSearch } from './components/search/UniversalSearch';
 import { SettingsModal } from './components/SettingsModal';
+import { nearestMappedOffice } from './utils/nearestOffice';
 import { Footer } from './components/layout/Footer';
 
 interface RouteState {
@@ -44,7 +45,7 @@ interface RouteState {
 
 const VALID_METRICS = new Set<MapMetric>([
   'total', 'ytd', 'prev', 'evCount', 'evShare', 'twoWheelerShare',
-  'carShare', 'commercialShare', 'petrolShare', 'dieselShare', 'vehiclesPerOffice',
+  'carShare', 'commercialShare', 'petrolShare', 'dieselShare', 'vehiclesPerOffice', 'perThousand',
 ]);
 
 function parseRouteHash(directory: RtoDirectoryEntry[], ytdYear: number, prevYear: number): RouteState {
@@ -144,6 +145,38 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sheetLevel, setSheetLevel] = useState<0 | 1 | 2>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [offline,setOffline] = useState(!navigator.onLine);
+  const [nearResult,setNearResult] = useState<ReturnType<typeof nearestMappedOffice>>(null);
+  const [nearStatus,setNearStatus] = useState('');
+  const nearRequest=useRef(0);
+  type InstallPrompt=Event & {prompt:()=>Promise<void>;userChoice:Promise<{outcome:string}>};
+  const [installPrompt,setInstallPrompt]=useState<InstallPrompt|null>(null);
+  useEffect(()=>{
+    const handler=(event:Event)=>{event.preventDefault();setInstallPrompt(event as InstallPrompt);};
+    window.addEventListener('beforeinstallprompt',handler);
+    return ()=>window.removeEventListener('beforeinstallprompt',handler);
+  },[]);
+  const installApp=async()=>{
+    setMobileMenuOpen(false);
+    if(installPrompt){try{await installPrompt.prompt();await installPrompt.userChoice;}catch{/* browser controls install */}setInstallPrompt(null);}
+    else setNotice('To install, use your browser menu (Install app or Add to Home Screen). Offline lookup is available after the snapshot is cached.');
+  };
+  useEffect(()=>{
+    const update=()=>setOffline(!navigator.onLine);
+    window.addEventListener('online',update);window.addEventListener('offline',update);
+    return ()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};
+  },[]);
+  const findNearMe=()=>{
+    setMobileMenuOpen(false);setNearResult(null);const request=++nearRequest.current;
+    if(!navigator.geolocation){setNearStatus('Location is unavailable in this browser.');return;}
+    setNearStatus('Waiting for your location permission…');
+    navigator.geolocation.getCurrentPosition(position=>{
+      if(request!==nearRequest.current)return;
+      const result=nearestMappedOffice(position.coords.latitude,position.coords.longitude,directory);
+      setNearResult(result);
+      setNearStatus(result?'Nearest mapped office':'No mapped office available.');
+    },error=>{if(request===nearRequest.current)setNearStatus(error.code===1?'Location permission not granted. Search by code or locality instead.':'Location unavailable. Search by code or locality instead.');},{enableHighAccuracy:false,timeout:12000,maximumAge:0});
+  };
   const dragStart = useRef<number | null>(null);
   const dragged = useRef(false);
   useEffect(() => {
@@ -447,18 +480,20 @@ export default function App() {
               title={status.message || `Last updated on ${formatDateTimeIST(status.lastUpdated)}`}
             >
               <span className="status-dot" />
-              <span>{statusDisplayLabel}</span>
+              <span>{offline?'Offline snapshot':statusDisplayLabel}</span>
               <span className="tabular status-date" style={{ fontWeight: 700 }}>
                 {formatDateTimeIST(status.lastUpdated)}
               </span>
             </div>
           )}
 
+          <button type="button" className="icon-btn install-app-btn" aria-label="Install app" onClick={installApp}><Download size={16}/><span className="hide-sm">Install</span></button>
+          <button type="button" className="icon-btn near-me-btn" aria-label="RTO near me" disabled={!directory.length||nearStatus.startsWith('Waiting')} onClick={findNearMe}><LocateFixed size={16}/> <span>RTO near me</span></button>
           <button
             type="button"
             className="icon-btn"
             onClick={() => {setMobileMenuOpen(false); handleManualRefresh();}}
-            disabled={refreshing}
+            disabled={refreshing||offline}
             title="Refresh data"
             aria-label="Refresh data"
           >
@@ -489,6 +524,11 @@ export default function App() {
           </button>
         </div>
       </header>
+      {nearStatus && <div className="near-result" role="status">
+        <div><strong>{nearStatus}</strong>{nearResult && <><div>{nearResult.office.officeId} · {nearResult.office.name} · {nearResult.km.toFixed(1)} km straight-line to mapped pin{nearResult.approximate?' (approximate pin)':''}.</div><small>Not every office has a pin. Nearest does not establish jurisdiction. Legacy coordinate provenance is unresolved. Your location is not saved or sent to the project.</small></>}</div>
+        {nearResult && <button className="icon-btn" onClick={()=>{handleSelectRto(nearResult.office.officeId,nearResult.office.stateCode);setNearResult(null);setNearStatus('');}}>View office</button>}
+        <button className="icon-btn" aria-label="Dismiss location result" onClick={()=>{nearRequest.current++;setNearStatus('');setNearResult(null);}}>Close</button>
+      </div>}
       {notice && <div role="status" style={{padding:8,fontSize:13,textAlign:'center'}}>{notice}</div>}
       {!!manifest?.staleStates?.length && <div role="status" style={{padding:6}}>Previous data retained for {manifest.staleStates.join(', ')}</div>}
 

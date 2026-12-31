@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
   try {
     for (const [width, height] of [[360,800],[390,844],[430,932],[768,1024],[1366,768],[1920,1080]]) {
       for (const colorScheme of ['light','dark']) {
-        const page = await browser.newPage({viewport:{width,height}, colorScheme});
+        const page = await browser.newPage({viewport:{width,height}, colorScheme,serviceWorkers:'block'});
         const errors = [];
         page.on('pageerror', e => errors.push(e.message));
         await page.route('**/*', route => route.request().url().startsWith('http://localhost:4176/') ? route.continue() : route.abort());

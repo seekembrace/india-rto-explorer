@@ -190,3 +190,22 @@ it('uses the selected reporting period for map counts, shares and vehicles per o
   expect(getStateMetricValue(state, 'evShare', 'active')).toBe(5);
   expect(getStateMetricValue(state, 'evCount', 'year:2000')).toBeNull();
 });
+
+import { POPULATION_2011, vehiclesPerThousand } from '../data/population';
+import { nearestMappedOffice } from '../utils/nearestOffice';
+
+it('reconciles official Census 2011 populations across 36 present-day state/UT codes',()=>{
+  expect(Object.keys(POPULATION_2011).length).toBe(37);
+  expect(Object.entries(POPULATION_2011).filter(([k])=>k!=='IN').reduce((sum,[,v])=>sum+v,0)).toBe(POPULATION_2011.IN);
+  expect(vehiclesPerThousand(61095297,'KA')).toBe(1000);
+  expect(vehiclesPerThousand(null,'KA')).toBeNull();
+  expect(vehiclesPerThousand(1000,'KA-01')).toBeNull();
+});
+it('nearest mapped office considers only directory-backed pins and rejects invalid coordinates',()=>{
+  const office=SAMPLE_RTOS.find(x=>CURATED_RTOS[x.officeId]?.coords)!;
+  const [lon,lat]=CURATED_RTOS[office.officeId].coords!;
+  expect(nearestMappedOffice(lat,lon,[office])?.office.officeId).toBe(office.officeId);
+  expect(nearestMappedOffice(lat,lon,[office])?.km).toBeCloseTo(0);
+  expect(nearestMappedOffice(91,lon,[office])).toBeNull();
+  expect(nearestMappedOffice(lat,lon,[])).toBeNull();
+});

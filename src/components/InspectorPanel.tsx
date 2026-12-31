@@ -1,3 +1,5 @@
+import { POPULATION_2011, vehiclesPerThousand } from '../data/population';
+import { shareImageCard } from '../utils/shareCard';
 import { Footer } from './layout/Footer';
 import { SERIES } from '../data/series';
 import { useMemo, useState } from 'react';
@@ -100,6 +102,7 @@ export function InspectorPanel({
   const [kindFilter, setKindFilter] = useState<'all' | 'rto' | 'non_registering'>('all');
   const [copiedMsg, setCopiedMsg] = useState<string | null>(null);
   const [manualShareUrl, setManualShareUrl] = useState<string | null>(null);
+  const [cardStatus,setCardStatus]=useState('');
 
   const selectedState = selectedStateCode ? states[selectedStateCode] : undefined;
   const stateMeta = selectedStateCode ? STATE_BY_CODE.get(selectedStateCode) : undefined;
@@ -184,6 +187,12 @@ export function InspectorPanel({
     : null;
   const evShare = getEvShare(periodFuel);
   const twoWShare = getTwoWheelerShare(periodClass);
+  const ratio=selectedRtoCode?null:vehiclesPerThousand(periodCount,selectedStateCode||'IN');
+  const makeCard=async()=>{
+    setCardStatus('');
+    try{await shareImageCard({code:selectedRtoCode||selectedStateCode||'IN',title:scopeTitle,period:periodLabel,count:periodCount,evShare,twoWShare,snapshot:activeScopeForCount?.fetchedAt||(selectedRtoCode?manifest.timestamps.directory:manifest.timestamps.national)});}
+    catch{setCardStatus('Image creation unavailable. Try again.');}
+  };
   const availableYears = activeScopeForBreakdowns ? getAvailableYears(activeScopeForBreakdowns) : [];
 
   return (
@@ -243,9 +252,11 @@ export function InspectorPanel({
             {copiedMsg ? <Check size={12} style={{ color: 'var(--ev)' }} /> : /Mobi|Android/i.test(navigator.userAgent) ? <Share2 size={12} /> : <Copy size={12} />}
             {copiedMsg || 'Share'}
           </button>
+          {(selectedStateCode||selectedRtoCode)&&<button type="button" className="icon-btn" onClick={makeCard} title="Share or download PNG image card">Image card</button>}
         </div>
       </div>
 
+      {cardStatus && <div role="status">{cardStatus}</div>}
       {manualShareUrl && (
         <div className="notice-banner info">
           <div style={{ fontSize: 11.5, marginBottom: 4 }}>Clipboard unavailable. Copy this link manually:</div>
@@ -386,6 +397,10 @@ export function InspectorPanel({
             </div>
           )}
 
+          {!selectedRtoCode&&<section className="population-card">
+            <div><strong>Vehicles per 1,000 people</strong><div className="tabular population-value">{ratio===null?'Data unavailable':ratio.toFixed(1)}</div></div>
+            <div><div>{timeframe==='active'?'Active fleet':'New registrations'} · {periodLabel}</div><a href="./sources.html#population">Census 2011 (official)</a>{POPULATION_2011[selectedStateCode||'IN']&&<span> · {formatExactIN(POPULATION_2011[selectedStateCode||'IN'])} people</span>}<div>Historical population, not a current ownership rate.</div></div>
+          </section>}
           {/* Compact Fuel & Class snapshot on Overview */}
           <section className="panel-section">
             <div className="section-head">
@@ -410,7 +425,7 @@ export function InspectorPanel({
                     <Navigation size={12} /> Open in Google Maps
                   </a>
                 </div>
-                <iframe
+                {navigator.onLine ? <iframe
                   key={selectedRtoCode}
                   title={`Google Map for ${scopeTitle}`}
                   className="map-embed-frame"
@@ -418,7 +433,7 @@ export function InspectorPanel({
                   referrerPolicy="strict-origin-when-cross-origin"
                   src={embedUrl}
                   allowFullScreen
-                />
+                /> : <div className="empty-state">Google Maps requires an internet connection. Stored office details are available below.</div>}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 10, fontSize: 12.5, color: 'var(--text-secondary)' }}>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                     <MapPin size={14} style={{ flexShrink: 0, marginTop: 2, color: 'var(--accent)' }} />
@@ -656,7 +671,7 @@ export function InspectorPanel({
       {/* --- TAB: SOURCES & COVERAGE --- */}
       {activeTab === 'sources' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontSize: 12.5, lineHeight: 1.55, color: 'var(--text-secondary)' }}>
-          <CoverageTable states={states} directory={directory} selected={selectedStateCode} onSelect={onSelectState} />
+          <CoverageTable states={states} directory={directory} selected={selectedStateCode} onSelect={onSelectState} onSelectOffice={onSelectRto} directoryTimestamp={manifest.timestamps.directory} />
           <div>
             <h2 className="section-title" style={{ marginBottom: 6 }}>Independent Project Disclaimer</h2>
             <p style={{ margin: 0 }}>

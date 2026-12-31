@@ -1,3 +1,4 @@
+import { vehiclesPerThousand } from '../data/population';
 import type {
   ClassBuckets,
   FuelBuckets,
@@ -161,6 +162,8 @@ export function getStateMetricValue(st: StateRecord | undefined, metric: MapMetr
       return getFuelShare(fuel, 'petrol');
     case 'dieselShare':
       return getFuelShare(fuel, 'diesel');
+    case 'perThousand':
+      return vehiclesPerThousand(getCountForTimeframe(st,tf),st.code);
     case 'vehiclesPerOffice':
       {
         const count = getCountForTimeframe(st, tf);

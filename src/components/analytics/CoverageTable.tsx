@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CURATED_RTOS } from '../../data/curatedRtos';
 import type { RtoDirectoryEntry, StateRecord } from '../../types';
+import { downloadCsv } from '../../utils/calculations';
 import { formatDateTimeIST } from '../../utils/format';
 
 interface Props {
@@ -8,10 +9,17 @@ interface Props {
   directory: RtoDirectoryEntry[];
   selected: string | null;
   onSelect: (code:string)=>void;
+  onSelectOffice: (code:string)=>void;
+  directoryTimestamp:string;
 }
-export function CoverageTable({states,directory,selected,onSelect}:Props) {
+export function CoverageTable({states,directory,selected,onSelect,onSelectOffice,directoryTimestamp}:Props) {
   const [query,setQuery]=useState('');
   const [metric,setMetric]=useState('details');
+  const [missingQuery,setMissingQuery]=useState('');
+  const [missingPage,setMissingPage]=useState(0);
+  const missing=directory.filter(r=>!CURATED_RTOS[r.officeId]?.coords);
+  const visibleMissing=missing.filter(r=>(r.officeId+' '+r.name+' '+r.stateCode).toLowerCase().includes(missingQuery.toLowerCase().trim()));
+  const exportMissing=()=>downloadCsv('rto-atlas-missing-map-pins.csv',['Office code','Office name','State','Kind','Map pin status'],visibleMissing.map(r=>[r.officeId,r.name,r.stateCode,r.kind,'No mapped coordinates']),visibleMissing.map(()=>directoryTimestamp));
   const metrics:Record<string,(office:RtoDirectoryEntry)=>boolean>={
     counts:r=>r.dataStatus==='verified',
     details:r=>r.hasDetailFile,
@@ -47,5 +55,13 @@ export function CoverageTable({states,directory,selected,onSelect}:Props) {
         <small>{st.status==='stale'?'Retained':'State totals'} · {formatDateTimeIST(st.fetchedAt)}</small>
       </button>)}
     </div>
+    <details className="missing-pins">
+      <summary>Offices without a map pin ({missing.length.toLocaleString('en-IN')} of {directory.length.toLocaleString('en-IN')})</summary>
+      <p>Includes non-registering facilities. No coordinate is inferred from a name or address. New pins require documented location and reuse permission.</p>
+      <input aria-label="Find office without a map pin" className="search-input" placeholder="Filter by state, code or name" value={missingQuery} onChange={e=>{setMissingQuery(e.target.value);setMissingPage(0);}}/>
+      <button className="icon-btn" onClick={exportMissing}>Export missing pins CSV ({visibleMissing.length})</button>
+      <div className="missing-list">{visibleMissing.slice(missingPage*50,(missingPage+1)*50).map(r=><button className="dir-row" key={r.officeId} onClick={()=>onSelectOffice(r.officeId)}><span className="plate-badge">{r.officeId}</span><span>{r.name}</span></button>)}</div>
+      <div className="missing-pages"><button className="icon-btn" onClick={()=>setMissingPage(p=>Math.max(0,p-1))} disabled={missingPage===0}>Previous</button><span>{visibleMissing.length?missingPage*50+1:0}–{Math.min(visibleMissing.length,(missingPage+1)*50)} of {visibleMissing.length}</span><button className="icon-btn" onClick={()=>setMissingPage(p=>p+1)} disabled={(missingPage+1)*50>=visibleMissing.length}>Next</button></div>
+    </details>
   </section>;
 }

@@ -53,12 +53,13 @@ function getMetricMeta(metric: MapMetric, ytdYear: number, prevYear: number, per
     case 'commercialShare': return { short: 'Comm %', title: `Commercial Vehicle Share (%) · ${periodLabel}`, isPct: true };
     case 'petrolShare': return { short: 'Petrol %', title: `Petrol Share (%) · ${periodLabel}`, isPct: true };
     case 'dieselShare': return { short: 'Diesel %', title: `Diesel Share (%) · ${periodLabel}`, isPct: true };
+    case 'perThousand': return { short: 'Per 1,000', title: `Vehicles per 1,000 people (2011) · ${periodLabel}`, isPct: false };
     case 'vehiclesPerOffice': return { short: 'Veh/RTO', title: `Vehicles per Registering Office · ${periodLabel}`, isPct: false };
   }
 }
 
 const QUICK_METRICS: MapMetric[] = ['total', 'evShare', 'twoWheelerShare'];
-const EXTRA_METRICS: MapMetric[] = ['evCount', 'carShare', 'commercialShare', 'petrolShare', 'dieselShare', 'vehiclesPerOffice'];
+const EXTRA_METRICS: MapMetric[] = ['evCount', 'carShare', 'commercialShare', 'petrolShare', 'dieselShare', 'vehiclesPerOffice','perThousand'];
 
 export function IndiaMap({
   states,
@@ -137,6 +138,7 @@ export function IndiaMap({
 
   const formatMetricVal = (val: number | null): string => {
     if (val === null) return 'Data unavailable';
+    if(metric==='perThousand') return val.toFixed(1);
     return metaInfo.isPct ? `${val.toFixed(1)}%` : formatCompactIN(val);
   };
 
@@ -595,6 +597,7 @@ export function IndiaMap({
         {!selectedStateCode && (
           <div className="legend-card">
             <div style={{ fontWeight: 700, color: 'var(--text)' }}>{metaInfo.title}</div>
+            {metric==='perThousand'&&<a className="population-map-link" href="./sources.html#population">Census 2011 · historical denominator</a>}
             <div className="legend-ramp">
               {ramp.map((c) => (
                 <span key={c} style={{ background: c }} />

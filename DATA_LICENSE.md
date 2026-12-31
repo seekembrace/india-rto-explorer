@@ -25,3 +25,9 @@ The original topology has been replaced by generalised official Survey of India 
 ## Project identity and requests
 
 RTO Atlas is an independent project. No trademark clearance or government endorsement is claimed. [Report a correction or rights concern](https://github.com/seekembrace/india-rto-explorer/issues/new) using public information only.
+
+## Census denominator and offline lookup
+
+The 2011 population counts are enumerated Census figures, reprinted in [National Health Profile 2021, table 1.1.2(a)](https://cbhidghs.mohfw.gov.in/sites/default/files/NHP/National-health-2021.pdf#page=39). The AP/Telangana split, Jammu/Kashmir/Ladakh split and merged DD total use the government sources linked on the Sources page. No projections are used; the ratio uses a historical denominator and is not a contemporary ownership rate. Office jurisdictions are unavailable.
+
+Offline lookup caches the existing public snapshot and official display geometry, not Google imagery; no additional upstream collection is performed. The missing-pin register uses actual directory entries, with no new coordinates added until source and reuse terms are documented. Location is used only in browser memory after a user request; it is not persisted by the application.

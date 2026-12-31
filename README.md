@@ -1,8 +1,12 @@
-# RTO Atlas | India Vehicle Registrations & RTO Explorer (V2.2.2)
+# RTO Atlas | India Vehicle Registrations & RTO Explorer (V2.3)
 
 An independent, map-first web application hosted on **GitHub Pages** that visualises Indian vehicle registration statistics from MoRTH's **Parivahan Analytics** (`analytics.parivahan.gov.in`) alongside RTO office details via Google Maps embeds.
 
 > **Disclaimer:** RTO Atlas is an independent public data visualisation project. Registration statistics are sourced from MoRTH's Parivahan Analytics platform. This website is not affiliated with or endorsed by the Government of India.
+
+## V2.3 · Responsive atlas and offline lookup
+
+Unified period, fixed category colours, mobile map and accessible bottom sheet, consolidated period selector and compact services. Browser-only nearest mapped office lookup, full missing-pin register with CSV, Census 2011 historical population denominator, local shareable PNG cards, and an installable app caching the validated static snapshot. No new map coordinates have been added without documented permission. No increase to Parivahan requests. Close other app tabs and reopen to activate an updated offline snapshot.
 
 ## V2.2.2 · RTO Atlas
 

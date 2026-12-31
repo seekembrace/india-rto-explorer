@@ -22,7 +22,7 @@ summary{cursor:pointer;font-weight:650;color:var(--accent)}
 </style>
 </head>
 <body>
-<nav><a href="./">← RTO Atlas</a><span>v2.2.2 · 30 Dec 2026</span></nav>
+<nav><a href="./">← RTO Atlas</a><span>v2.3 · 31 Dec 2026</span></nav>
 <main>
 <h1>Sources, licences &amp; privacy</h1>
 <p>RTO Atlas is an independent project. MoRTH, NIC and the Government of India do not operate or endorse it.</p>
@@ -38,6 +38,14 @@ summary{cursor:pointer;font-weight:650;color:var(--accent)}
 <li><a href="https://analytics.parivahan.gov.in/analytics/hyperlink" target="_blank" rel="noreferrer">Parivahan Analytics linking policy</a></li>
 <li><a href="https://www.morth.gov.in/sites/default/files/circulars_document/Data-Sharing-policy-20082025-merged.pdf" target="_blank" rel="noreferrer">MoRTH Data Sharing Policy, August 2025 (PDF)</a></li>
 </ul></section>
+<section id="population"><h2>Vehicles per 1,000 people</h2>
+<p>Registration counts for the selected period divided by enumerated Census 2011 resident population, multiplied by 1,000. Active fleet is not the same as new registrations. This is a historical-denominator comparison, not a contemporary ownership rate. RTO jurisdiction populations are not established and no office-level ratio is calculated.</p>
+<ul><li><a href="https://cbhidghs.mohfw.gov.in/sites/default/files/NHP/National-health-2021.pdf#page=39">National Health Profile 2021, table 1.1.2(a), Census 2011 counts (Registrar General of India)</a></li>
+<li><a href="https://cse.ap.gov.in/MISdownload/MIS_REPORT_NOTIFICATION/Educational%20Statistics%202019-20.pdf#page=7">Andhra Pradesh Educational Statistics 2019–20, Census 2011 Andhra Pradesh and Telangana split</a></li>
+<li><a href="https://www.mha.gov.in/MHA1/Par2017/pdfs/par2018-pdfs/rs-1912018/1021.pdf">Ministry of Home Affairs parliamentary answer, 19 December 2018: Jammu, Kashmir and Ladakh region counts</a></li>
+<li><a href="https://www.statetsp.tribal.gov.in/PopulationDetail.aspx">Ministry of Tribal Affairs, Census 2011 population of merged Dadra and Nagar Haveli and Daman and Diu</a></li>
+<li><a href="https://censusindia.gov.in/census.website/en/data/population-finder">Census of India population finder</a></li></ul>
+<p>No population projections or guessed coordinates are used.</p></section>
 <section id="india-map">
 <h2>India map · official government boundaries</h2>
 <p><strong>Source: Survey of India, Government of India.</strong> The national, state and district geography is generated from the official Administrative Boundary Data Base (ABDB) state and district vector layers listed on the Survey of India website. The displayed file is generalised for dashboard use and is separate from the Google Maps office embeds.</p>
@@ -91,6 +99,8 @@ summary{cursor:pointer;font-weight:650;color:var(--accent)}
 </section>
 <section><h2>What your browser shares</h2>
 <p>GitHub Pages receives site requests. Google Fonts receives font requests. These services can see network information such as your IP address. The app stores up to six recent selections and your proxy preference in this browser. Clear site data to remove them.</p>
+<p>RTO near me requests browser permission only when you tap it. It compares your current position to existing mapped office coordinates on your device, and does not transmit or persist that position. The browser or operating system may use its own location service. The nearest mapped office is not necessarily the nearest actual office or your jurisdiction; legacy pin provenance remains unresolved.</p>
+<p>The optional installable app caches the public registration snapshot, map and directory locally on your device. It does not cache Google Maps imagery or make extra requests to Parivahan. When offline the snapshot date remains visible; offline access depends on browser storage. New cached versions become available when the old app tabs close. Image cards are generated locally and contain the selected registration figures, source and timestamp.</p>
 <p>Opening an office card can load a Google Maps embed for the selected office. Opening the map link sends the office query and, when available, its Place ID to Google. A configured refresh proxy receives health checks and, for live counts, the selected codes and year. Only use a proxy you trust. This explorer shows aggregate statistics and does not look up vehicle owners.</p>
 <p><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy</a> · <a href="https://policies.google.com/privacy">Google privacy</a> · <a href="https://www.google.com/help/terms_maps/">Google Maps terms</a> · <a href="./dependency-licenses.txt">Software licences</a></p></section>
 <section><h2>Corrections and removal requests</h2>

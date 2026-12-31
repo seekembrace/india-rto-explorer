@@ -1455,3 +1455,24 @@ a:focus-visible {
   .brand-mark {gap:0}
   .reporting-periods .seg-btn {padding:8px 10px}
 }
+.near-result {display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--bg-elevated);border-bottom:1px solid var(--border);font-size:12px;flex-shrink:0}
+.near-result>div{flex:1;min-width:0}
+.near-result small {display:block;font-size:12px;color:var(--text-secondary)}
+.population-card {display:flex;align-items:flex-start;gap:14px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);font-size:12px}
+.population-card>div:first-child {flex:0 0 46%}
+.population-value {font-size:24px;font-weight:800;color:var(--chart-ink)}
+.population-card a,.population-map-link {color:var(--accent-ink);text-decoration:underline}
+.population-map-link {display:block;font-size:11px}
+@media(max-width:960px){.near-result{max-height:32dvh;overflow:auto;flex-wrap:wrap}.near-result>div{flex-basis:100%}.population-card{flex-wrap:wrap}.population-card>div:first-child{flex-basis:100%}.population-card a{display:inline-flex;align-items:center;min-height:44px}}
+.missing-pins {border-top:1px solid var(--border);margin-top:14px;padding-top:10px}
+.missing-pins summary {font-weight:700;cursor:pointer;min-height:44px;display:list-item;align-content:center}
+.missing-pins .search-input {width:100%;margin-bottom:8px}
+.missing-list {max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:4px;margin:9px 0}
+.missing-list button{justify-content:flex-start;gap:8px;text-align:left;white-space:normal}
+.missing-pages {display:flex;justify-content:space-between;align-items:center;gap:8px}
+@media(max-width:960px){
+  .search-item{min-height:44px;font-size:12px}
+  .search-item [style*="font-size: 11"],.search-group-label{font-size:12px!important}
+  .map-stage [style*="font-size: 10"],.map-stage [style*="font-size: 11"]{font-size:12px!important}
+  .map-stage .population-map-link{font-size:12px}
+}
