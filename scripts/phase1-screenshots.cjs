@@ -28,6 +28,7 @@ const assert = require('node:assert/strict');
         console.log(JSON.stringify(data.at(-1)));
         await page.screenshot({path:output+'/'+name+'-'+width+'x'+height+'.png'});
         if(width===390) {
+          await page.getByRole('button',{name:'Expand statistics'}).click();
           await page.locator('.legend-dot').first().scrollIntoViewIfNeeded();
           await page.screenshot({path:output+'/'+name+'-stats-'+width+'x'+height+'.png'});
         }
@@ -87,6 +88,34 @@ const assert = require('node:assert/strict');
       await page.waitForFunction(()=>document.querySelector('.legend-card')?.textContent.includes('Data unavailable'));
       await page.close();
       console.log('Period changes, legacy links, browser history, unavailable years and dark-mode colours verified.');
+      const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+      await mobile.route('**/*',r=>r.request().url().startsWith('http://localhost:4176/')?r.continue():r.abort());
+      await mobile.goto(base);
+      await mobile.locator('.map-source-strip').waitFor();
+      assert.equal(await mobile.locator('.metric-tabs .metric-tab').count(),9);
+      assert(await mobile.locator('.metric-tabs').evaluate(e=>e.scrollWidth>e.clientWidth));
+      const mapSize=await mobile.locator('.map-stage').boundingBox();
+      assert(mapSize.height>=844*.60 && mapSize.height<=844*.67);
+      const handle=mobile.getByRole('button',{name:'Expand statistics'});
+      assert((await handle.boundingBox()).height>=44);
+      await handle.tap();
+      await mobile.waitForFunction(()=>document.querySelector('.workspace').dataset.sheetLevel==='2');
+      await mobile.getByRole('button',{name:'Collapse statistics'}).tap();
+      await mobile.waitForFunction(()=>document.querySelector('.workspace').dataset.sheetLevel==='0');
+      await mobile.getByRole('button',{name:'Open app menu'}).tap();
+      await mobile.getByRole('button',{name:'Refresh data'}).waitFor({state:'visible'});
+      await mobile.getByRole('button',{name:'Open app menu'}).tap();
+      await mobile.locator('.map-source-strip summary').tap();
+      assert(await mobile.locator('.map-source-strip').evaluate(e=>e.open));
+      await mobile.locator('.map-source-strip summary').tap();
+      await mobile.getByRole('button',{name:'Expand statistics'}).tap();
+      await mobile.getByRole('button',{name:'Analytics',exact:true}).click();
+      await mobile.locator('.mobile-rank-row').first().waitFor();
+      assert.equal(await mobile.locator('.mobile-rank-row').count(),36);
+      assert(await mobile.locator('.mobile-rankings').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+      await mobile.screenshot({path:output+'/mobile-rankings-390x844.png'});
+      await mobile.close();
+      console.log('Mobile sheet, metric scroll, compact menu, attribution and rankings verified.');
     }
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Moon, RefreshCw, Settings, Sun } from 'lucide-react';
+import { ChevronDown, ChevronUp, Menu, Moon, RefreshCw, Settings, Sun } from 'lucide-react';
 import type {
   CoveragePayload,
   DataStatus,
@@ -142,6 +142,13 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<PanelTab>('overview');
   const [compareCodes, setCompareCodes] = useState<string[]>([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [sheetLevel, setSheetLevel] = useState<0 | 1 | 2>(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const dragStart = useRef<number | null>(null);
+  const dragged = useRef(false);
+  useEffect(() => {
+    if (selectedRtoCode || activeTab !== 'overview') setSheetLevel(2);
+  }, [selectedRtoCode, activeTab]);
 
   const [stateOffices, setStateOffices] = useState<Record<string, RtoSummary>>({});
   const [selectedRtoDetail, setSelectedRtoDetail] = useState<RtoDetailPayload | null>(null);
@@ -435,7 +442,8 @@ export default function App() {
           onSelectRto={(officeId, stateCode) => handleSelectRto(officeId, stateCode)}
         />
 
-        <div className="topbar-right">
+        <button className="icon-btn mobile-menu-toggle" aria-label="Open app menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(v=>!v)}><Menu size={20}/></button>
+        <div className={`topbar-right ${mobileMenuOpen ? 'menu-open' : ''}`}>
           {status.lastUpdated && (
             <div
               className={`status-chip ${chipClass}`}
@@ -452,7 +460,7 @@ export default function App() {
           <button
             type="button"
             className="icon-btn"
-            onClick={handleManualRefresh}
+            onClick={() => {setMobileMenuOpen(false); handleManualRefresh();}}
             disabled={refreshing}
             title="Refresh data"
             aria-label="Refresh data"
@@ -464,7 +472,7 @@ export default function App() {
           <button
             type="button"
             className="icon-btn"
-            onClick={() => setSettingsOpen(true)}
+            onClick={() => {setMobileMenuOpen(false); setSettingsOpen(true);}}
             title="Data source & proxy settings"
             aria-label="Open settings"
             style={{ padding: 0 }}
@@ -475,7 +483,7 @@ export default function App() {
           <button
             type="button"
             className="icon-btn"
-            onClick={() => setDarkMode((d) => !d)}
+            onClick={() => {setMobileMenuOpen(false); setDarkMode((d) => !d);}}
             title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-label="Toggle dark mode"
             style={{ padding: 0 }}
@@ -500,7 +508,7 @@ export default function App() {
           Loading RTO Atlas…
         </main>
       ) : (
-        <main className="workspace">
+        <main className="workspace" data-sheet-level={sheetLevel}>
           <IndiaMap
             states={states}
             selectedStateCode={selectedStateCode}
@@ -515,6 +523,17 @@ export default function App() {
             onSelectState={handleSelectState}
             onSelectRto={(officeId) => handleSelectRto(officeId)}
           />
+          <div className="sheet-frame">
+            <div className="sheet-handle-row">
+              <button className="sheet-handle" aria-label={sheetLevel===2?'Collapse statistics':'Expand statistics'} aria-expanded={sheetLevel!==0}
+                onPointerDown={e=>{dragStart.current=e.clientY;dragged.current=false;e.currentTarget.setPointerCapture(e.pointerId);}}
+                onPointerUp={e=>{if(dragStart.current===null)return; const delta=e.clientY-dragStart.current;dragStart.current=null;if(Math.abs(delta)>30){dragged.current=true;setSheetLevel(delta<0?2:0);}}}
+                onPointerCancel={()=>{dragStart.current=null;}}
+                onClick={()=>{if(dragged.current){dragged.current=false;return;}setSheetLevel(v=>v===2?0:2);}}>
+                <span className="sheet-grip" aria-hidden="true"/><span>{sheetLevel===2?'Map view':'Statistics & tabs'}</span>{sheetLevel===2?<ChevronDown size={18}/>:<ChevronUp size={18}/>}
+              </button>
+              <button className="sheet-half" aria-label="Half-height statistics" onClick={()=>setSheetLevel(v=>v===1?0:1)}>Half</button>
+            </div>
           <InspectorPanel key={manifest.version}
             manifest={manifest}
             national={national}
@@ -539,10 +558,11 @@ export default function App() {
             onSelectRto={(officeId) => handleSelectRto(officeId)}
             onUpdateCompare={handleUpdateCompare}
           />
+          </div>
         </main>
       )}
 
-      <Footer manifest={manifest} />
+      <div className="desktop-footer"><Footer manifest={manifest} /></div>
 
       {settingsOpen && (
         <SettingsModal

@@ -311,36 +311,13 @@ export function IndiaMap({
         </div>
 
         {!selectedStateCode && (
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-            <div className="metric-tabs" role="tablist" aria-label="Primary map metric">
-              {QUICK_METRICS.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  role="tab"
-                  aria-selected={metric === m}
-                  className={`metric-tab ${metric === m ? 'active' : ''}`}
-                  onClick={() => onMetricChange(m)}
-                >
-                  {getMetricMeta(m, ytdYear, prevYear, periodLabel).short}
-                </button>
-              ))}
-            </div>
-            <select
-              aria-label="More map metrics"
-              className="metric-select"
-              value={EXTRA_METRICS.includes(metric) ? metric : ''}
-              onChange={(e) => {
-                if (e.target.value) onMetricChange(e.target.value as MapMetric);
-              }}
-            >
-              <option value="">More…</option>
-              {EXTRA_METRICS.map((m) => (
-                <option key={m} value={m}>
-                  {getMetricMeta(m, ytdYear, prevYear, periodLabel).title}
-                </option>
-              ))}
-            </select>
+          <div className="metric-tabs" role="tablist" aria-label="Map metric">
+            {[...QUICK_METRICS, ...EXTRA_METRICS].map(m=>(
+              <button key={m} type="button" role="tab" aria-selected={metric===m}
+                className={`metric-tab ${metric===m?'active':''}`} onClick={()=>onMetricChange(m)}>
+                {getMetricMeta(m,ytdYear,prevYear,periodLabel).short}
+              </button>
+            ))}
           </div>
         )}
       </div>
@@ -582,11 +559,14 @@ export function IndiaMap({
           );
         })()}
 
-        <div className="map-source-strip" aria-label="India map source">
-          <a href={BOUNDARY_SOURCE.catalogue} target="_blank" rel="noreferrer">Survey of India, Government of India</a>
-          <span>ABDB archive modified {BOUNDARY_SOURCE.archiveModifiedLabel} · Retrieved {BOUNDARY_SOURCE.retrievedLabel}</span>
-          <a href="./sources.html#india-map">Boundary details</a>
-        </div>
+        <details className="map-source-strip" open={window.innerWidth>960 ? true : undefined}>
+          <summary>Survey of India · source &amp; date</summary>
+          <div className="map-source-detail">
+            <a href={BOUNDARY_SOURCE.catalogue} target="_blank" rel="noreferrer">Survey of India, Government of India</a>
+            <span>ABDB archive modified {BOUNDARY_SOURCE.archiveModifiedLabel} · Retrieved {BOUNDARY_SOURCE.retrievedLabel}</span>
+            <a href="./sources.html#india-map">Boundary details</a>
+          </div>
+        </details>
         {!selectedStateCode ? (
           <div className="ut-strip">
             <span style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--text-muted)', marginRight: 2 }}>

@@ -1,3 +1,4 @@
+import { Footer } from './layout/Footer';
 import { SERIES } from '../data/series';
 import { useMemo, useState } from 'react';
 import {
@@ -743,6 +744,7 @@ export function InspectorPanel({
           </section>
         </div>
       )}
+      <div className="mobile-footer"><Footer manifest={manifest}/></div>
     </aside>
   );
 }

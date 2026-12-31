@@ -42,7 +42,7 @@ export function RankingsTable({
   fiveYearRange,
   onSelectState,
 }: RankingsTableProps) {
-  const [sortKey, setSortKey] = useState<SortKey>('totalActive');
+  const [sortKey, setSortKey] = useState<SortKey>('periodCount');
   const [desc, setDesc] = useState(true);
   const [region, setRegion] = useState<Region>('All');
 
@@ -134,7 +134,23 @@ export function RankingsTable({
         ))}
       </div>
 
-      <div className="data-table-wrap">
+      <div className="mobile-rankings">
+        <label>Rank by <select aria-label="Rank by" value={sortKey} onChange={e=>{setSortKey(e.target.value as SortKey);setDesc(true);}}>
+          <option value="periodCount">Selected period</option><option value="totalActive">Active fleet</option>
+          <option value="evShare">EV share</option><option value="twoWShare">2-wheeler share</option><option value="perOffice">Active vehicles per office</option><option value="name">State name</option>
+        </select></label>
+        {rows.map((r,idx)=>{
+          const key=sortKey==='name'?'periodCount':sortKey;
+          const value=r[key];
+          const max=Math.max(1,...rows.map(x=>x[key]??0));
+          const formatted=value===null?'Data unavailable':key==='evShare'||key==='twoWShare'?`${value.toFixed(1)}%`:formatCompactIN(value);
+          return <button className="mobile-rank-row" key={r.code} onClick={()=>onSelectState(r.code)}>
+            <span><span className="plate-badge">{r.code}</span> {r.name}</span><strong>{formatted}</strong>
+            <span className="rank-track" aria-hidden="true"><span style={{width:`${value===null?0:value/max*100}%`}}/></span>
+          </button>;
+        })}
+      </div>
+      <div className="data-table-wrap desktop-rankings">
         <table className="data-table">
           <thead>
             <tr>

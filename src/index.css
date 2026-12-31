@@ -1371,3 +1371,71 @@ a:focus-visible {
 @media(max-width:767px) {
   .map-source-strip { gap:2px 7px; font-size:10px; }
 }
+
+/* Responsive atlas: compact mobile header, independent map and accessible sheet. */
+.sheet-frame {display:contents}
+.sheet-handle-row,.mobile-menu-toggle,.mobile-footer,.mobile-rankings {display:none}
+.desktop-footer {flex-shrink:0}
+.map-overlay-top .metric-tabs {min-width:0;max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}
+.metric-tab {flex:0 0 auto}
+.map-source-strip summary {display:none}
+.map-source-detail {display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px}
+@media(min-width:961px) {
+  .map-source-strip:not([open]) > .map-source-detail {display:flex;content-visibility:visible}
+}
+@media(max-width:960px) {
+  .app-shell {height:100dvh;min-height:0;overflow:hidden;font-size:12px}
+  .topbar {flex-wrap:wrap;position:relative;gap:6px;padding:6px 10px;flex-shrink:0}
+  .brand-mark {order:0;min-height:44px;flex:0 0 auto}
+  .brand-mark .brand-title {font-size:14px}
+  .search-wrap {order:1;flex:1 1 100px;min-width:0;max-width:none}
+  .search-input {min-height:44px;font-size:14px}
+  .mobile-menu-toggle {display:inline-flex;order:2;margin-left:0}
+  .topbar-right {display:contents}
+  .topbar-right > .icon-btn {display:none}
+  .topbar-right.menu-open > .icon-btn {display:inline-flex;order:5;flex:1;margin:0}
+  .topbar-right.menu-open > .icon-btn .hide-sm {display:inline}
+  .status-chip {order:4;min-height:24px;font-size:12px;padding:2px 6px}
+  .desktop-footer {display:none}
+  .workspace {position:relative;display:block;flex:1;min-height:0;overflow:hidden}
+  .map-stage {position:absolute;inset:0 0 auto;height:min(65dvh,calc(100% - 80px));border:0}
+  .map-overlay-top {top:8px;left:8px;right:8px;gap:6px;flex-wrap:nowrap}
+  .breadcrumb-pill {min-height:44px;font-size:12px}
+  .map-overlay-top .metric-tabs {padding:2px;flex:0 0 auto;overflow-x:auto;justify-content:flex-start;scrollbar-width:thin}
+  .metric-tab {min-height:44px;font-size:12px;padding:8px 12px;flex:0 0 auto}
+  .map-zoom-controls {top:116px;right:8px;bottom:auto;transform:none;gap:5px}
+  .map-zoom-controls button {min-width:44px;min-height:44px}
+  .map-overlay-bottom {bottom:8px;left:8px;right:8px;gap:6px}
+  .legend-card {font-size:12px;max-width:100%}
+  .map-source-strip {display:block;padding:0;flex:1 1 100%;font-size:12px;max-width:100%}
+  .map-source-strip summary {display:flex;align-items:center;min-height:44px;padding:5px 10px;font-weight:700;cursor:pointer}
+  .map-source-strip summary::after {content:' +';margin-left:auto}
+  .map-source-strip[open] summary::after {content:' −'}
+  .map-source-detail {padding:0 10px 8px;font-size:12px;display:flex}
+  .map-source-detail a {min-height:44px;display:inline-flex;align-items:center}
+  .sheet-frame {display:flex;flex-direction:column;position:absolute;inset:auto 0 0;z-index:25;height:calc(100% - min(65dvh,calc(100% - 80px)) + 10px);min-height:90px;background:var(--bg-elevated);border-radius:20px 20px 0 0;box-shadow:0 -6px 24px #0002;border-top:1px solid var(--border);overflow:hidden;transition:height .18s ease}
+  .workspace[data-sheet-level="1"] .sheet-frame {height:57%}
+  .workspace[data-sheet-level="2"] .sheet-frame {height:100%}
+  .sheet-handle-row {display:flex;align-items:center;border-bottom:1px solid var(--border);padding:0 12px;flex-shrink:0;gap:8px}
+  .sheet-handle,.sheet-half {border:0;background:transparent;color:var(--text);min-height:44px;font-weight:700;font-size:12px;cursor:pointer}
+  .sheet-handle {display:flex;align-items:center;justify-content:center;flex:1;gap:8px;touch-action:none}
+  .sheet-grip {display:block;width:30px;height:4px;border-radius:4px;background:var(--border-strong)}
+  .sheet-half {border-left:1px solid var(--border);min-width:44px;padding:0 8px}
+  .inspector {flex:1;overflow:auto;padding:12px 14px 24px;gap:12px;min-height:0;overscroll-behavior:contain}
+  .inspector button,.inspector select,.inspector input,.icon-btn,.ut-chip,.seg-btn,.panel-tab,.search-option {min-height:44px!important;font-size:max(12px,1em)!important}
+  .inspector button,.icon-btn,.ut-chip {min-width:44px}
+  .inspector .panel-tabs,.inspector .seg-control {overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin;max-width:100%}
+  .inspector .panel-tab,.inspector .seg-btn {flex:0 0 auto;white-space:nowrap}
+  .inspector .legend-row,.inspector .kpi-sub,.inspector .kpi-label,.inspector .section-title,.inspector .data-table,.inspector .palette-meta,.inspector .notice-banner {font-size:12px}
+  .inspector [style*="font-size: 10"],.inspector [style*="font-size: 11"] {font-size:12px!important}
+  .inspector .link-grid a,.inspector .text-link {min-height:44px;font-size:12px}
+  .mobile-footer{display:block;margin-top:8px}
+  .mobile-footer .site-footer,.mobile-footer .site-footer a {font-size:12px;min-height:44px}
+  .desktop-rankings{display:none}
+  .mobile-rankings {display:flex;flex-direction:column;gap:6px;min-width:0}
+  .mobile-rankings label {display:flex;align-items:center;gap:8px}
+  .mobile-rankings select {max-width:100%;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:6px}
+  .mobile-rank-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 8px;text-align:left;padding:9px;background:var(--bg);border:1px solid var(--border);border-radius:9px;color:var(--text)}
+  .mobile-rank-row .rank-track {grid-column:1/-1;height:5px;border-radius:4px;background:var(--border);overflow:hidden}
+  .rank-track>span {display:block;height:100%;background:var(--chart-accent)}
+}
