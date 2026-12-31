@@ -426,14 +426,11 @@ export default function App() {
     <div className="app-shell" data-state={selectedStateCode || ''} style={themeStyle}>
       <header className="topbar">
         <button type="button" className="brand-mark" onClick={() => handleSelectState(null)} aria-label="Go to India overview">
-          <span className="hsrp-plate" style={{ transform: 'scale(0.84)', transformOrigin: 'left center', marginRight: -6 }}>
+          <span className="hsrp-plate brand-plate">
             <span className="hsrp-band">IND</span>
-            <span className="hsrp-code" style={{ fontSize: 13, padding: '3px 7px' }}>RTO</span>
+            <span className="hsrp-code brand-title">RTO Atlas</span>
           </span>
-          <div>
-            <div className="brand-title">RTO Atlas</div>
-            <div className="brand-sub hide-sm">Independent Vehicle Registry Explorer</div>
-          </div>
+          <span className="brand-sub hide-sm">Vehicle Registry Explorer</span>
         </button>
 
         <UniversalSearch

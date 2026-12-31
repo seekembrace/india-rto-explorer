@@ -1439,3 +1439,19 @@ a:focus-visible {
   .mobile-rank-row .rank-track {grid-column:1/-1;height:5px;border-radius:4px;background:var(--border);overflow:hidden}
   .rank-track>span {display:block;height:100%;background:var(--chart-accent)}
 }
+
+/* Desktop period and identity refinements, shared with the compact mobile view. */
+.brand-plate {border-width:2px;box-shadow:0 2px 4px #0002}
+.brand-plate .brand-title {color:#0f172a;font-size:15px;padding:6px 9px;letter-spacing:.045em;text-transform:uppercase;white-space:nowrap}
+.brand-plate .hsrp-band {width:18px}
+.brand-mark {gap:10px}
+.brand-sub {max-width:105px;white-space:normal;text-align:left;font-size:11px;line-height:1.25}
+.reporting-periods {display:flex;width:100%;max-width:100%;overflow-x:auto;scrollbar-width:thin;flex-wrap:nowrap;padding:3px;gap:3px}
+.reporting-periods .seg-btn {flex:0 0 auto;white-space:nowrap;padding:7px 9px}
+.government-services {display:flex;flex-wrap:wrap;gap:6px}
+.government-services .service-link {padding:6px 9px;gap:5px;font-size:12px;min-height:32px;justify-content:flex-start}
+@media(max-width:960px) {
+  .brand-plate .brand-title {font-size:13px;padding:5px 6px}
+  .brand-mark {gap:0}
+  .reporting-periods .seg-btn {padding:8px 10px}
+}

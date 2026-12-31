@@ -335,45 +335,16 @@ export function InspectorPanel({
 
       {/* Shared Timeframe Switcher (Overview & Analytics) */}
       {(activeTab === 'overview' || activeTab === 'analytics' || activeTab === 'compare') && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-          <div className="seg-control" role="tablist" aria-label="Reporting timeframe">
-            {(
-              [
-                ['ytd', `${ytdYear} YTD`],
-                ['prev', `${prevYear}`],
-                ['fiveYear', `${fiveYearRange[0]}-${String(fiveYearRange[1]).slice(-2)}`],
-                ['active', 'Active Fleet'],
-              ] as [Timeframe, string][]
-            ).map(([tf, lbl]) => (
-              <button
-                key={tf}
-                type="button"
-                className={`seg-btn ${timeframe === tf ? 'active' : ''}`}
-                onClick={() => onTimeframeChange(tf)}
-              >
-                {lbl}
-              </button>
-            ))}
-          </div>
-
-          {availableYears.length > 0 && (
-            <select
-              aria-label="Select specific year"
-              className="metric-select"
-              style={{ height: 28, fontSize: 11 }}
-              value={timeframe.startsWith('year:') ? timeframe : ''}
-              onChange={(e) => {
-                if (e.target.value) onTimeframeChange(e.target.value as Timeframe);
-              }}
-            >
-              <option value="">Year…</option>
-              {availableYears.map((y) => (
-                <option key={y} value={`year:${y}`}>
-                  {y}{y === ytdYear ? ' (YTD)' : ''}
-                </option>
-              ))}
-            </select>
-          )}
+        <div className="seg-control reporting-periods" role="tablist" aria-label="Reporting timeframe">
+          {([
+            ['ytd', `${ytdYear} YTD`], ['prev', `${prevYear}`],
+            ['fiveYear', `${fiveYearRange[0]}-${String(fiveYearRange[1]).slice(-2)}`],
+            ['active','Active Fleet'],
+            ...availableYears.filter(y=>y!==prevYear&&y!==ytdYear).sort((a,b)=>b-a).map(y=>[`year:${y}`,String(y)]),
+            ...(timeframe.startsWith('year:')&&!availableYears.includes(Number(timeframe.slice(5)))?[[timeframe,timeframe.slice(5)]]:[])
+          ] as [Timeframe,string][]).map(([tf,label])=>(
+            <button key={tf} type="button" aria-pressed={timeframe===tf} className={`seg-btn ${timeframe===tf?'active':''}`} onClick={()=>onTimeframeChange(tf)}>{label}</button>
+          ))}
         </div>
       )}
 
@@ -499,7 +470,7 @@ export function InspectorPanel({
             <div className="section-head">
               <h2 className="section-title">Government Services</h2>
             </div>
-            <div className="link-grid">
+            <div className="link-grid government-services">
               {OFFICIAL_SERVICES.map((svc) => (
                 <a key={svc.id} href={svc.url} target="_blank" rel="noreferrer" className="service-link">
                   <span>{svc.label}</span>

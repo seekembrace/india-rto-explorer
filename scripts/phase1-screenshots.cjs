@@ -83,7 +83,7 @@ const assert = require('node:assert/strict');
       assert.deepEqual(await colors(),darkIndia);
       await page.goto(base+'#?year=2024');
       await page.waitForFunction(()=>document.querySelector('.legend-card')?.textContent.includes('2024'));
-      assert.equal(await page.getByLabel('Select specific year').inputValue(),'year:2024');
+      assert.equal(await activePeriod(),'2024');
       await page.goto(base+'#?year=1900');
       await page.waitForFunction(()=>document.querySelector('.legend-card')?.textContent.includes('Data unavailable'));
       await page.close();
