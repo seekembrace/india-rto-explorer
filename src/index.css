@@ -1446,7 +1446,7 @@ a:focus-visible {
 .brand-plate .hsrp-band {width:18px}
 .brand-mark {gap:10px}
 .brand-sub {max-width:105px;white-space:normal;text-align:left;font-size:11px;line-height:1.25}
-.reporting-periods {display:flex;width:100%;max-width:100%;overflow-x:auto;scrollbar-width:thin;flex-wrap:nowrap;padding:3px;gap:3px}
+.reporting-periods {display:flex;flex:0 0 auto;min-height:36px;width:100%;max-width:100%;overflow-x:auto;scrollbar-width:thin;flex-wrap:nowrap;padding:3px;gap:3px}
 .reporting-periods .seg-btn {flex:0 0 auto;white-space:nowrap;padding:7px 9px}
 .government-services {display:flex;flex-wrap:wrap;gap:6px}
 .government-services .service-link {padding:6px 9px;gap:5px;font-size:12px;min-height:32px;justify-content:flex-start}

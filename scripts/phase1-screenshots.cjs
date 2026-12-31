@@ -22,7 +22,7 @@ const assert = require('node:assert/strict');
           return { legend: document.querySelector('.legend-card')?.innerText, period: document.querySelector('.seg-btn.active')?.innerText,
             colors: [...document.querySelectorAll('.legend-dot')].slice(0,6).map(el=>[el.parentElement.textContent,getComputedStyle(el).backgroundColor]),
             flag: rect(document.querySelector('.map-vernacular-badge')), caption: rect(document.querySelector('.ut-strip')),
-            source: rect(document.querySelector('.map-source-strip')) };
+            source: rect(document.querySelector('.map-source-strip')), periodRow: rect(document.querySelector('.reporting-periods')), periodButton: rect(document.querySelector('.seg-btn.active')) };
         });
         data.push({width,height,name,...info});
         console.log(JSON.stringify(data.at(-1)));
@@ -47,6 +47,11 @@ const assert = require('node:assert/strict');
       assert(intersects(ka.flag,ka.caption)||intersects(ka.flag,ka.source),'Karnataka flag overlaps lower map overlays');
       console.log('All three baseline issues reproduced.');
     } else {
+      for(const state of [india,ka]) {
+        assert(state.periodRow.height>=36,'Period row must not shrink when statistics overflow');
+        assert(state.periodButton.height>=25,'Period button must be visible');
+        assert(state.periodButton.y>=state.periodRow.y && state.periodButton.y+state.periodButton.height<=state.periodRow.y+state.periodRow.height,'Period button must fit within its row');
+      }
       assert.match(india.legend,/YTD/);
       assert.match(india.period,/YTD/);
       assert.equal(ev(india),ev(ka));
