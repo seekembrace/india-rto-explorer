@@ -102,6 +102,7 @@ const assert = require('node:assert/strict');
       await mobile.waitForFunction(()=>document.querySelector('.workspace').dataset.sheetLevel==='2');
       await mobile.getByRole('button',{name:'Collapse statistics'}).tap();
       await mobile.waitForFunction(()=>document.querySelector('.workspace').dataset.sheetLevel==='0');
+      await mobile.waitForTimeout(300);
       const box=await mobile.locator('.sheet-handle').boundingBox();
       await mobile.mouse.move(box.x+box.width/2,box.y+box.height/2);
       await mobile.mouse.down();await mobile.mouse.move(box.x+box.width/2,box.y+box.height/2-90,{steps:5});await mobile.mouse.up();
