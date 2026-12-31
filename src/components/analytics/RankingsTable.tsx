@@ -139,7 +139,7 @@ export function RankingsTable({
           <option value="periodCount">Selected period</option><option value="totalActive">Active fleet</option>
           <option value="evShare">EV share</option><option value="twoWShare">2-wheeler share</option><option value="perOffice">Active vehicles per office</option><option value="name">State name</option>
         </select></label>
-        {rows.map((r,idx)=>{
+        {rows.map(r=>{
           const key=sortKey==='name'?'periodCount':sortKey;
           const value=r[key];
           const max=Math.max(1,...rows.map(x=>x[key]??0));
